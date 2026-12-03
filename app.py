@@ -1,4 +1,4 @@
-import os, sqlite3
+import os, re, sqlite3
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -109,6 +109,30 @@ def role_required(*roles):
 @app.before_request
 def initialize():
     setup()
+
+def csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"]=os.urandom(16).hex()
+    return session["csrf_token"]
+
+@app.before_request
+def csrf_protect():
+    if request.method in ("POST","PUT","PATCH","DELETE"):
+        from hmac import compare_digest
+        sent=request.form.get("csrf_token") or request.headers.get("X-CSRF-Token","")
+        if not sent or not compare_digest(sent, session.get("csrf_token","")):
+            abort(400)
+
+@app.after_request
+def add_csrf_field(resp):
+    # Put the token into every POST form so the templates do not each need editing.
+    if resp.mimetype=="text/html" and not resp.direct_passthrough:
+        html=resp.get_data(as_text=True)
+        if "<form" in html:
+            field='<input type=hidden name=csrf_token value="%s">' % csrf_token()
+            html=re.sub(r"(<form[^>]*method=\"?post\"?[^>]*>)",lambda m:m.group(1)+field,html,flags=re.I)
+            resp.set_data(html)
+    return resp
 
 @app.route("/")
 def index(): return redirect("/dashboard" if session.get("user_id") else "/login")
