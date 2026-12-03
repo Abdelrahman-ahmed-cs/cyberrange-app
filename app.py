@@ -1,8 +1,9 @@
-import os, secrets, sqlite3
+import os, re, secrets, sqlite3
 from functools import wraps
 from markupsafe import Markup
-from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
+from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_from_directory, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 # No built-in default: use SECRET_KEY from the environment, else a random per-process key.
@@ -120,6 +121,30 @@ def pub_filter():
 @app.before_request
 def initialize():
     setup()
+
+def csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"]=os.urandom(16).hex()
+    return session["csrf_token"]
+
+@app.before_request
+def csrf_protect():
+    if request.method in ("POST","PUT","PATCH","DELETE"):
+        from hmac import compare_digest
+        sent=request.form.get("csrf_token") or request.headers.get("X-CSRF-Token","")
+        if not sent or not compare_digest(sent, session.get("csrf_token","")):
+            abort(400)
+
+@app.after_request
+def add_csrf_field(resp):
+    # Put the token into every POST form so the templates do not each need editing.
+    if resp.mimetype=="text/html" and not resp.direct_passthrough:
+        html=resp.get_data(as_text=True)
+        if "<form" in html:
+            field='<input type=hidden name=csrf_token value="%s">' % csrf_token()
+            html=re.sub(r"(<form[^>]*method=\"?post\"?[^>]*>)",lambda m:m.group(1)+field,html,flags=re.I)
+            resp.set_data(html)
+    return resp
 
 @app.route("/")
 def index(): return redirect("/dashboard" if session.get("user_id") else "/login")
@@ -281,7 +306,8 @@ def new_challenge():
     if request.method=="POST":
         f=request.files.get("file"); filename=None
         if f and f.filename:
-            filename=f.filename
+            filename=secure_filename(f.filename)
+            if not filename: abort(400)
             f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
           VALUES(1,?,?,?,?,?,?,?,1)""",
