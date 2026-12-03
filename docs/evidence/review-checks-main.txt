@@ -1,0 +1,39 @@
+app.py:7: R05 secret key with a literal default
+app.py:24: R02 template output marked safe
+app.py:41: R12 published flag: check every query that reads challenges
+app.py:43: R11 flag text in a query result
+app.py:84: R12 published flag: check every query that reads challenges
+app.py:142: R01 SQL text built from variables
+app.py:165: R09 HTML built with an f-string
+app.py:166: R09 HTML built with an f-string
+app.py:175: R09 HTML built with an f-string
+app.py:177: R09 HTML built with an f-string
+app.py:186: R02 template output marked safe
+app.py:200: R11 flag text in a query result
+app.py:203: R08 solves insert: check for duplicate protection
+app.py:216: R09 HTML built with an f-string
+app.py:224: R09 HTML built with an f-string
+app.py:239: R07 role read from the request
+app.py:250: R03 path joined from a client-supplied name
+app.py:258: R01 SQL text built from variables
+app.py:261: R09 HTML built with an f-string
+app.py:268: R09 HTML built with an f-string
+app.py:275: R10 client file name used
+app.py:276: R10 client file name used
+app.py:277: R03 path joined from a client-supplied name
+app.py:278: R12 published flag: check every query that reads challenges
+app.py:306: R06 SELECT * returned to JSON
+app.py:313: R11 flag text in a query result
+app.py:320: R04 debug mode switched on
+app.py:113: R14 route without login_required or role_required: "/"
+app.py:116: R13 POST route and no CSRF token check anywhere in the file
+app.py:116: R14 route without login_required or role_required: "/register", methods=["GET","POST"]
+app.py:136: R13 POST route and no CSRF token check anywhere in the file
+app.py:136: R14 route without login_required or role_required: "/login", methods=["GET","POST"]
+app.py:154: R14 route without login_required or role_required: "/logout"
+app.py:191: R13 POST route and no CSRF token check anywhere in the file
+app.py:226: R13 POST route and no CSRF token check anywhere in the file
+app.py:235: R13 POST route and no CSRF token check anywhere in the file
+app.py:270: R13 POST route and no CSRF token check anywhere in the file
+app.py:290: R13 POST route and no CSRF token check anywhere in the file
+38 leads

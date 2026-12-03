@@ -1,0 +1,41 @@
+# pytest on v1.1-hardening
+# run 2026-12-03T14:06:08Z; python 3.10.12; pinned requirements.txt: Flask=3.1.0 pytest=8.3.4 Werkzeug=3.1.3 
+# expected: all tests pass
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.3.4, pluggy-1.7.0 -- /tmp/venv/bin/python
+rootdir: /downloads/cyberrange-repo
+collecting ... collected 31 items
+
+tests/test_F01_login_sqli.py::test_crafted_identifier_does_not_log_in PASSED [  3%]
+tests/test_F01_login_sqli.py::test_normal_login_by_username_and_email_still_works PASSED [  6%]
+tests/test_F02_search_sqli.py::test_search_returns_no_password_data PASSED [  9%]
+tests/test_F02_search_sqli.py::test_search_still_finds_published_challenge PASSED [ 12%]
+tests/test_F03_role_change.py::test_player_cannot_change_own_role PASSED [ 16%]
+tests/test_F03_role_change.py::test_profile_page_has_no_role_control PASSED [ 19%]
+tests/test_F03_role_change.py::test_email_can_still_be_updated PASSED    [ 22%]
+tests/test_F04_file_path.py::test_file_route_refuses_paths_outside_upload_dir PASSED [ 25%]
+tests/test_F04_file_path.py::test_file_route_serves_real_upload PASSED   [ 29%]
+tests/test_F05_api_challenge_fields.py::test_challenge_api_omits_flag_hash PASSED [ 32%]
+tests/test_F05_api_challenge_fields.py::test_challenge_api_still_returns_public_fields PASSED [ 35%]
+tests/test_F06_team_activity.py::test_non_member_cannot_read_team_activity PASSED [ 38%]
+tests/test_F06_team_activity.py::test_activity_omits_submitted_flags PASSED [ 41%]
+tests/test_F07_replay_score.py::test_repeating_correct_flag_does_not_add_points PASSED [ 45%]
+tests/test_F07_replay_score.py::test_first_correct_solve_still_scores PASSED [ 48%]
+tests/test_F08_unpublished.py::test_only_published_challenges_are_listed PASSED [ 51%]
+tests/test_F08_unpublished.py::test_unpublished_challenge_is_not_reachable PASSED [ 54%]
+tests/test_F08_unpublished.py::test_staff_can_still_see_unpublished PASSED [ 58%]
+tests/test_F09_output_escaping.py::test_announcement_is_escaped_and_not_evaluated PASSED [ 61%]
+tests/test_F09_output_escaping.py::test_challenge_description_is_escaped PASSED [ 64%]
+tests/test_F09_output_escaping.py::test_search_term_is_not_reflected_raw PASSED [ 67%]
+tests/test_F09_output_escaping.py::test_search_term_is_not_evaluated_as_a_template PASSED [ 70%]
+tests/test_F10_upload_name.py::test_upload_filename_cannot_escape_upload_dir PASSED [ 74%]
+tests/test_F10_upload_name.py::test_normal_upload_is_stored_inside_upload_dir PASSED [ 77%]
+tests/test_F11_csrf.py::test_post_without_token_is_rejected PASSED       [ 80%]
+tests/test_F11_csrf.py::test_post_with_wrong_token_is_rejected PASSED    [ 83%]
+tests/test_F11_csrf.py::test_forms_carry_a_token_and_it_works PASSED     [ 87%]
+tests/test_F12_secret_and_debug.py::test_session_signed_with_old_default_key_is_rejected PASSED [ 90%]
+tests/test_F12_secret_and_debug.py::test_secret_key_is_not_the_published_default PASSED [ 93%]
+tests/test_F12_secret_and_debug.py::test_cookie_flags_and_debug_off PASSED [ 96%]
+tests/test_smoke.py::test_login_page_loads PASSED                        [100%]
+
+============================= 31 passed in 23.07s ==============================

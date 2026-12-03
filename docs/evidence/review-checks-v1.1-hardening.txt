@@ -1,0 +1,15 @@
+app.py:28: R02 template output marked safe
+app.py:47: R12 published flag: check every query that reads challenges
+app.py:49: R11 flag text in a query result
+app.py:91: R12 published flag: check every query that reads challenges
+app.py:119: R12 published flag: check every query that reads challenges
+app.py:235: R11 flag text in a query result
+app.py:308: R10 client file name used
+app.py:309: R10 client file name used
+app.py:311: R03 path joined from a client-supplied name
+app.py:312: R12 published flag: check every query that reads challenges
+app.py:149: R14 route without login_required or role_required: "/"
+app.py:152: R14 route without login_required or role_required: "/register", methods=["GET","POST"]
+app.py:172: R14 route without login_required or role_required: "/login", methods=["GET","POST"]
+app.py:189: R14 route without login_required or role_required: "/logout"
+14 leads
