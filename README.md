@@ -48,7 +48,7 @@ python -m pytest -v
 | `.github/workflows/tests.yml` | Runs pytest on every push and pull request |
 | `docs/01-threat-model.md` | Threat model with the Level 1 DFD (`docs/diagrams/`) |
 | `docs/02-findings.md` | The 12 findings |
-| `docs/03-microsoft-tmt.md` | Threat Modeling Tool content and decisions (the `.tm7` is made on Windows by the student) |
+| `docs/03-microsoft-tmt.md` | Threat Modeling Tool content and decisions (the reviewed `.tm7` and its exported report are in `docs/diagrams/`) |
 | `docs/04-validation-guide.md` | How to reproduce and verify |
 | `docs/05-github-workflow.md` | Branches, issues, pull requests, merge order |
 | `docs/06-team-roles.md` | Roles (names left blank) |
