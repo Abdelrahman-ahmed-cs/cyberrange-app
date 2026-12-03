@@ -2,11 +2,11 @@
 
 ## Status of the .tm7 file
 
-The Microsoft Threat Modeling Tool runs only on Windows. **The `.tm7` model file has to be made by the student on Windows.** It is not in this repo and no `.tm7` has been generated here. This document gives the content to enter and the decisions to record, so the tool work is a matter of drawing the model and recording the decisions below. Save the file as `docs/diagrams/CyberRange.tm7` when it exists.
+The Microsoft Threat Modeling Tool runs only on Windows. The model is in this repo at `docs/diagrams/CyberRange.tm7`, made in the tool and reviewed there: every generated threat has a state and a recorded justification. The exported report is `docs/diagrams/CyberRange-tmt-report.htm`. This document keeps the content that went into the model and the reasoning behind each decision, so the decisions can be read without opening the tool.
 
 ## Model contents to enter
 
-Use the default template, and draw the same Level 1 DFD as `diagrams/dfd-level1.png`:
+Use the default template, and draw the same Level 1 DFD as `diagrams/dfd-level1.svg`:
 
 - External interactors: Player, Challenge author, Administrator (browser).
 - Processes: P1 Authentication and session, P2 Profile and teams, P3 Browse and search, P4 Flag submission and scoring, P5 Content management, P6 File delivery, P7 JSON API.
@@ -59,4 +59,4 @@ The tool works from the shapes in the diagram. It cannot see these:
 2. Create a new model and draw the diagram above.
 3. Run Analysis View and export the report.
 4. For each generated threat, set the status (Not started, Needs investigation, Not applicable, Mitigated) and write the justification from the table. Add the missed threats above as custom threats.
-5. Save as `docs/diagrams/CyberRange.tm7` and export the HTML report next to it.
+5. Save as `docs/diagrams/CyberRange.tm7` and export the HTML report as `docs/diagrams/CyberRange-tmt-report.htm`. Both are committed in this repo.
