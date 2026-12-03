@@ -43,11 +43,18 @@ try:
             if m.get("id") == mid[0]:
                 return m.get("result", {})
 
-    def shot(name, user, pw, path):
+    def shot(name, user, pw, path, banner=False):
         cdp("Network.clearBrowserCookies")
         cdp("Network.setCookie", name="session", value=session_cookie(user, pw), domain="127.0.0.1", path="/")
         cdp("Page.enable"); cdp("Emulation.setDeviceMetricsOverride", width=1100, height=560, deviceScaleFactor=1, mobile=False)
         cdp("Page.navigate", url=BASE + path); time.sleep(1.2)
+        if banner:
+            js = """(async()=>{const r=await fetch(%r,{credentials:'same-origin'});
+            const b=document.createElement('div');
+            b.style.cssText='font:14px monospace;background:#1f2937;color:#e5e7eb;padding:10px 14px;margin-bottom:12px';
+            b.textContent='signed in as %s (team 2)  |  GET '+%r+'  ->  HTTP '+r.status+' '+r.statusText;
+            document.body.insertBefore(b,document.body.firstChild);})()""" % (path, user, path)
+            cdp("Runtime.evaluate", expression=js, awaitPromise=True); time.sleep(0.5)
         data = cdp("Page.captureScreenshot", format="png")["data"]
         with open(os.path.join(OUT, name), "wb") as f:
             f.write(base64.b64decode(data))
@@ -59,7 +66,7 @@ try:
     shot("after-02-profile-no-role-control.png", "maya", "MayaPass!2026", "/profile")
     shot("after-03-search-no-password-data.png", "maya", "MayaPass!2026", "/search?q=" + quote(q))
     shot("after-04-api-challenge-no-flag-hash.png", "maya", "MayaPass!2026", "/api/challenge/1")
-    shot("after-05-api-team-activity-outsider-refused.png", "omar", "OmarPass!2026", "/api/team/1/activity")
+    shot("after-05-api-team-activity-outsider-refused.png", "omar", "OmarPass!2026", "/api/team/1/activity", banner=True)
     shot("after-06-api-me.png", "maya", "MayaPass!2026", "/api/me")
 finally:
     chrome.terminate(); srv.terminate(); shutil.rmtree(work, ignore_errors=True)
