@@ -19,3 +19,11 @@ def test_search_term_is_not_reflected_raw(client, login):
     login(client, "maya")
     r = client.get("/search", query_string={"q": "<script>alert(1)</script>"})
     assert "<script>alert(1)</script>" not in r.text
+
+
+def test_search_term_is_not_evaluated_as_a_template(client, login):
+    login(client, "maya")
+    r = client.get("/search", query_string={"q": "{{config.SECRET_KEY}}"})
+    assert "cyberrange-dev" not in r.text
+    r = client.get("/search", query_string={"q": "{{7*7}}"})
+    assert "value='49'" not in r.text
