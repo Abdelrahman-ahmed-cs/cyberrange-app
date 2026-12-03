@@ -17,7 +17,7 @@ A CTF platform: players register, join teams, solve challenges, submit flags, ea
 |---|---|
 | Threat model with a Level 1 DFD: assets, entry points, processes, data stores, data flows, trust boundaries | `docs/01-threat-model.md`, `docs/diagrams/` |
 | Manual code review, at least 8 findings, at least 4 not directly covered in class | `docs/02-findings.md` (12 findings; F05, F06, F07, F08, F10, F12 are design or logic flaws) |
-| Model in Microsoft Threat Modeling Tool; review generated threats, reject irrelevant ones with reasons, find missing threats | `docs/03-microsoft-tmt.md` (the `.tm7` must be made on Windows by the student) |
+| Model in Microsoft Threat Modeling Tool; review generated threats, reject irrelevant ones with reasons, find missing threats | `docs/03-microsoft-tmt.md`, `docs/diagrams/CyberRange.tm7` |
 | Validate at least 5 findings locally with reproducible evidence | `docs/04-validation-guide.md`, `scripts/demo_exploits.py`, `docs/evidence/` (all 12) |
 | Prioritise findings; attacker role, preconditions, impact, affected assets | `docs/02-findings.md` |
 | Fix with separate branches, GitHub Issues, Pull Requests, review comments, meaningful commits | branches `fix/F01-*` to `fix/F12-*`, `docs/github/`, `docs/05-github-workflow.md` |
