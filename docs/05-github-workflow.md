@@ -31,7 +31,9 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 ## CI
 
-`.github/workflows/tests.yml` runs `pytest` on every push and pull request (Python 3.12, dependencies from `requirements.txt`). On the fix branches only their own test file and the smoke test are present, so each branch is green on its own. On `main` the workflow is as supplied.
+`.github/workflows/tests.yml` runs the test suite on every push and pull request (Python 3.12, dependencies from `requirements.txt`).
+
+The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest`, which puts the repository root on `sys.path`, so `main` and `v1.1-hardening` run green (31 passed).
 
 ## Pushing later
 
