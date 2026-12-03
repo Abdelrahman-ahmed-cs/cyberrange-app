@@ -4,9 +4,9 @@ System: CyberRange, a Flask and SQLite platform where players register, join tea
 
 ## Level 1 data flow diagram
 
-![Level 1 DFD](diagrams/dfd-level1.png)
+![Level 1 DFD](diagrams/dfd-level1.svg)
 
-Sources: `diagrams/dfd-level1.dot` (Graphviz), `diagrams/dfd-level1.svg`, `diagrams/dfd-level1.png`. Rebuild with `dot -Tpng diagrams/dfd-level1.dot -o diagrams/dfd-level1.png`. The numbered flows in the picture match the flow table below.
+Sources: `diagrams/dfd-level1.dot` (Graphviz) and `diagrams/dfd-level1.svg`, which is the picture above. Regenerate it with `dot -Tsvg diagrams/dfd-level1.dot -o diagrams/dfd-level1.svg`. The numbered flows in the picture match the flow table below.
 
 ## Assets
 
