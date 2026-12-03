@@ -107,6 +107,11 @@ def role_required(*roles):
         return wrapper
     return deco
 
+def pub_filter():
+    """SQL suffix hiding unpublished challenges from everyone except staff."""
+    row=db().execute("SELECT role FROM users WHERE id=?",(session.get("user_id"),)).fetchone()
+    return "" if row and row["role"] in ("admin","author") else " AND is_published=1"
+
 @app.before_request
 def initialize():
     setup()
@@ -171,7 +176,7 @@ def dashboard():
 def competition(cid):
     comp=db().execute("SELECT * FROM competitions WHERE id=?",(cid,)).fetchone()
     if not comp: abort(404)
-    rows=db().execute("SELECT * FROM challenges WHERE competition_id=?",(cid,)).fetchall()
+    rows=db().execute("SELECT * FROM challenges WHERE competition_id=?"+pub_filter(),(cid,)).fetchall()
     body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
     for c in rows:
         body+=f"<div class=card><h3>{c['title']}</h3><p>{c['category']} · {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>"
@@ -180,7 +185,7 @@ def competition(cid):
 @app.route("/challenge/<int:challenge_id>")
 @login_required
 def challenge(challenge_id):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
+    c=db().execute("SELECT * FROM challenges WHERE id=?"+pub_filter(),(challenge_id,)).fetchone()
     if not c: abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
       <div class=card>{{c.description|safe}}</div>
@@ -191,7 +196,7 @@ def challenge(challenge_id):
 @app.route("/submit/<int:challenge_id>", methods=["POST"])
 @login_required
 def submit(challenge_id):
-    conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
+    conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?"+pub_filter(),(challenge_id,)).fetchone()
     if not c: abort(404)
     team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
     if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
@@ -254,7 +259,7 @@ def challenge_file(filename):
 def search():
     q=request.args.get("q","")
     like="%"+q+"%"
-    rows=db().execute("SELECT id,title,category,points FROM challenges WHERE title LIKE ? OR category LIKE ?",(like,like)).fetchall()
+    rows=db().execute("SELECT id,title,category,points FROM challenges WHERE (title LIKE ? OR category LIKE ?)"+pub_filter(),(like,like)).fetchall()
     return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
                 "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
 
@@ -301,7 +306,7 @@ def api_me():
 @app.route("/api/challenge/<int:cid>")
 @login_required
 def api_challenge(cid):
-    c=db().execute("SELECT id,title,category,description,points,file_name FROM challenges WHERE id=?",(cid,)).fetchone()
+    c=db().execute("SELECT id,title,category,description,points,file_name FROM challenges WHERE id=?"+pub_filter(),(cid,)).fetchone()
     if not c: abort(404)
     return jsonify(dict(c))
 
