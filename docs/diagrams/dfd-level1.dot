@@ -1,22 +1,23 @@
 digraph DFD {
   rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
-  labelloc=t; label="CyberRange Level 1 DFD (red dashed boxes are trust boundaries)";
+  labelloc=t; fontsize=12;
+  label="CyberRange Level 1 DFD\nTwo trust boundaries. TB1 is crossed where a request leaves the browser zone and enters the Flask process (flows 1, 3, 5, 8, 11, 13, 15).\nTB2 is crossed where the Flask process reaches the data tier (flows 2, 4, 6, 7, 9, 10, 12, 14).\nRed dashed boxes are zones. The role boundary is a note on P5 and P7, not a third boundary.";
 
-  subgraph cluster_tb1 { label="TB1: Internet / user browsers (untrusted)"; style="dashed"; color=red; fontcolor=red;
+  subgraph cluster_zone1 { label="Untrusted zone:\ninternet and user browsers"; style="dashed"; color=red; fontcolor=red; margin=14;
     player [label="Player\n(browser)", shape=box];
     author [label="Challenge author\n(browser)", shape=box];
     admin  [label="Administrator\n(browser)", shape=box];
   }
-  subgraph cluster_tb2 { label="TB2: Flask application process (trusted code, enforces access control)"; style="dashed"; color=red; fontcolor=red;
+  subgraph cluster_zone2 { label="Trusted zone: Flask application process (enforces access control)"; style="dashed"; color=red; fontcolor=red; margin=14;
     p1 [label="P1 Authentication\nand session\n/register /login /logout", shape=ellipse];
     p2 [label="P2 Profile and teams\n/profile /team/*", shape=ellipse];
     p3 [label="P3 Browse and search\n/dashboard /competition /challenge\n/search /leaderboard", shape=ellipse];
     p4 [label="P4 Flag submission\nand scoring\n/submit/<id>", shape=ellipse];
-    p5 [label="P5 Content management\n/manage /manage/new\n/manage/announcement", shape=ellipse];
+    p5 [label="P5 Content management\n/manage /manage/new\n/manage/announcement\nrole: author or admin only", shape=ellipse];
     p6 [label="P6 File delivery\n/challenge-file/<name>", shape=ellipse];
-    p7 [label="P7 JSON API\n/api/me /api/challenge\n/api/team/<id>/activity", shape=ellipse];
+    p7 [label="P7 JSON API\n/api/me /api/challenge\n/api/team/<id>/activity\nrole: object-level checks per request", shape=ellipse];
   }
-  subgraph cluster_tb3 { label="TB3: Data tier on the server disk (trusted storage)"; style="dashed"; color=red; fontcolor=red;
+  subgraph cluster_zone3 { label="Trusted zone: data tier on the server disk"; style="dashed"; color=red; fontcolor=red; margin=14;
     d1 [label="D1 users\n(password_hash, role)", shape=cylinder];
     d2 [label="D2 teams, members\n(invite_code)", shape=cylinder];
     d3 [label="D3 challenges\n(flag_hash, hint, is_published)", shape=cylinder];
