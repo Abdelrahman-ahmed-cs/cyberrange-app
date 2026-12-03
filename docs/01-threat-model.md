@@ -68,11 +68,12 @@ D1 users. D2 teams and members. D3 challenges. D4 submissions and solves. D5 ann
 
 ## Trust boundaries
 
+Two boundaries, not three. The role boundary (player, author, admin) sits inside TB2: it is enforced by `role_required` and the object-level check in each route, between the same Flask process and the same data tier. It is recorded as a note on P5 and P7 in the diagram, and its threats are listed against TB2 below.
+
 | ID | Boundary | What crosses it | Main risks |
 |---|---|---|---|
-| TB1 | Browser and network to the Flask process | Every request, cookie and upload | Spoofing, injection, CSRF, forged cookies |
-| TB2 | Flask process to the data tier | SQL, file paths | SQL injection, path traversal, overly broad queries |
-| TB3 (inside TB2) | Role boundary: player, author, admin | Role checks in `role_required` | Elevation of privilege, missing object-level checks |
+| TB1 | Browser and network to the Flask process | Every request, cookie and upload (flows 1, 3, 5, 8, 11, 13, 15) | Spoofing, injection, CSRF, forged cookies |
+| TB2 | Flask process to the data tier | SQL and file paths (flows 2, 4, 6, 7, 9, 10, 12, 14) | SQL injection, path traversal, overly broad queries, role checks that are missing or bypassable |
 
 ## Threats by boundary and the findings they produced
 
@@ -83,11 +84,11 @@ D1 users. D2 teams and members. D3 challenges. D4 submissions and solves. D5 ann
 | TB1, flows 3, 8, 11 | Tampering via cross-site requests | F11 |
 | TB1 to P3, P5 | Tampering, disclosure via unescaped output and templates | F09 |
 | TB2, flow 6 | Information disclosure via SQL injection in search | F02 |
-| TB2, flows 13, 14 | Information disclosure via path traversal | F04 |
+| TB1 flow 13, TB2 flow 14 | Information disclosure via path traversal | F04 |
 | TB2, flow 12 | Tampering via upload file name | F10 |
-| TB3, flow 3 (/profile) | Elevation of privilege via role field | F03 |
-| TB3, flows 5, 6, 15 | Information disclosure of drafts | F08 |
-| TB3, flow 15 | Information disclosure of columns and other teams' data | F05, F06 |
+| TB2 (role), flow 3 (/profile) | Elevation of privilege via role field | F03 |
+| TB2 (role), flows 5, 6, 15 | Information disclosure of drafts | F08 |
+| TB2 (role), flow 15 | Information disclosure of columns and other teams' data | F05, F06 |
 | Flow 10 | Tampering with score | F07 |
 
 Risks noted but not fixed (accepted for a classroom build): no rate limiting on login or flag guessing, the demo passwords printed on the login page, `/logout` as a GET, no password reset, no audit log (Repudiation), and SQLite file permissions. See `03-microsoft-tmt.md` for the decisions.
