@@ -1,0 +1,447 @@
+# pytest on main (starter code) with the v1.1-hardening test suite copied into tests/
+# run 2026-12-03T14:05:46Z; python 3.10.12; pinned requirements.txt: Flask=3.1.0 pytest=8.3.4 Werkzeug=3.1.3 
+# expected: failures, at least one per weakness
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-8.3.4, pluggy-1.7.0 -- /tmp/venv/bin/python
+rootdir: /tmp/mainrun
+collecting ... collected 31 items
+
+tests/test_F01_login_sqli.py::test_crafted_identifier_does_not_log_in FAILED [  3%]
+tests/test_F01_login_sqli.py::test_normal_login_by_username_and_email_still_works PASSED [  6%]
+tests/test_F02_search_sqli.py::test_search_returns_no_password_data FAILED [  9%]
+tests/test_F02_search_sqli.py::test_search_still_finds_published_challenge PASSED [ 12%]
+tests/test_F03_role_change.py::test_player_cannot_change_own_role FAILED [ 16%]
+tests/test_F03_role_change.py::test_profile_page_has_no_role_control FAILED [ 19%]
+tests/test_F03_role_change.py::test_email_can_still_be_updated PASSED    [ 22%]
+tests/test_F04_file_path.py::test_file_route_refuses_paths_outside_upload_dir FAILED [ 25%]
+tests/test_F04_file_path.py::test_file_route_serves_real_upload PASSED   [ 29%]
+tests/test_F05_api_challenge_fields.py::test_challenge_api_omits_flag_hash FAILED [ 32%]
+tests/test_F05_api_challenge_fields.py::test_challenge_api_still_returns_public_fields PASSED [ 35%]
+tests/test_F06_team_activity.py::test_non_member_cannot_read_team_activity FAILED [ 38%]
+tests/test_F06_team_activity.py::test_activity_omits_submitted_flags FAILED [ 41%]
+tests/test_F07_replay_score.py::test_repeating_correct_flag_does_not_add_points FAILED [ 45%]
+tests/test_F07_replay_score.py::test_first_correct_solve_still_scores PASSED [ 48%]
+tests/test_F08_unpublished.py::test_only_published_challenges_are_listed FAILED [ 51%]
+tests/test_F08_unpublished.py::test_unpublished_challenge_is_not_reachable FAILED [ 54%]
+tests/test_F08_unpublished.py::test_staff_can_still_see_unpublished PASSED [ 58%]
+tests/test_F09_output_escaping.py::test_announcement_is_escaped_and_not_evaluated FAILED [ 61%]
+tests/test_F09_output_escaping.py::test_challenge_description_is_escaped FAILED [ 64%]
+tests/test_F09_output_escaping.py::test_search_term_is_not_reflected_raw FAILED [ 67%]
+tests/test_F09_output_escaping.py::test_search_term_is_not_evaluated_as_a_template FAILED [ 70%]
+tests/test_F10_upload_name.py::test_upload_filename_cannot_escape_upload_dir FAILED [ 74%]
+tests/test_F10_upload_name.py::test_normal_upload_is_stored_inside_upload_dir PASSED [ 77%]
+tests/test_F11_csrf.py::test_post_without_token_is_rejected FAILED       [ 80%]
+tests/test_F11_csrf.py::test_post_with_wrong_token_is_rejected FAILED    [ 83%]
+tests/test_F11_csrf.py::test_forms_carry_a_token_and_it_works FAILED     [ 87%]
+tests/test_F12_secret_and_debug.py::test_session_signed_with_old_default_key_is_rejected FAILED [ 90%]
+tests/test_F12_secret_and_debug.py::test_secret_key_is_not_the_published_default FAILED [ 93%]
+tests/test_F12_secret_and_debug.py::test_cookie_flags_and_debug_off FAILED [ 96%]
+tests/test_smoke.py::test_login_page_loads PASSED                        [100%]
+
+=================================== FAILURES ===================================
+___________________ test_crafted_identifier_does_not_log_in ____________________
+
+client = <FlaskClient <Flask 'app'>>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc7148a2560>
+
+    def test_crafted_identifier_does_not_log_in(client, csrf_post):
+        attacker_hash = generate_password_hash("attackerpw")
+        identity = f"nobody' UNION SELECT 1,'a','b','{attacker_hash}','admin' -- "
+        csrf_post(client, "/login", {"identity": identity, "password": "attackerpw"})
+>       assert client.get("/dashboard").status_code == 302  # still redirected to /login
+E       AssertionError: assert 200 == 302
+E        +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+E        +    where <WrapperTestResponse streamed [200 OK]> = get('/dashboard')
+E        +      where get = <FlaskClient <Flask 'app'>>.get
+
+tests/test_F01_login_sqli.py:8: AssertionError
+_____________________ test_search_returns_no_password_data _____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7147460e0>
+
+    def test_search_returns_no_password_data(client, login):
+        login(client, "maya")
+        q = "zzz%' UNION SELECT id,password_hash,email,0 FROM users --"
+        r = client.get("/search", query_string={"q": q})
+        assert r.status_code == 200
+>       assert "scrypt" not in r.text and "pbkdf2" not in r.text
+E       AssertionError: assert ('scrypt' not in '\n<!doctype...body></html>'
+E         
+E         'scrypt' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show)
+
+tests/test_F02_search_sqli.py:6: AssertionError
+______________________ test_player_cannot_change_own_role ______________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747910>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc714747c70>
+db_query = <function db_query.<locals>._q at 0x7fc714747d90>
+
+    def test_player_cannot_change_own_role(client, login, csrf_post, db_query):
+        login(client, "maya")
+        csrf_post(client, "/profile", {"email": "maya@cyberrange.local", "role": "admin"})
+>       assert db_query("SELECT role FROM users WHERE username='maya'")[0][0] == "player"
+E       AssertionError: assert 'admin' == 'player'
+E         
+E         - player
+E         + admin
+
+tests/test_F03_role_change.py:4: AssertionError
+____________________ test_profile_page_has_no_role_control _____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7147472e0>
+
+    def test_profile_page_has_no_role_control(client, login):
+        login(client, "maya")
+>       assert "name=role" not in client.get("/profile").text
+E       AssertionError: assert 'name=role' not in '\n<!doctype...body></html>'
+E         
+E         'name=role' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (11 lines hidden), use '-vv' to show
+
+tests/test_F03_role_change.py:10: AssertionError
+_______________ test_file_route_refuses_paths_outside_upload_dir _______________
+
+app = <Flask 'app'>, client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747eb0>
+
+    def test_file_route_refuses_paths_outside_upload_dir(app, client, login):
+        from pathlib import Path
+        Path(app.config["UPLOAD_FOLDER"]).parent.joinpath("secret.txt").write_text("TOP-SECRET")
+        login(client, "maya")
+        for url in ("/challenge-file/../secret.txt", "/challenge-file/%2e%2e/secret.txt",
+                    "/challenge-file/..%2fsecret.txt"):
+            r = client.get(url)
+>           assert "TOP-SECRET" not in r.get_data(as_text=True), url
+E           AssertionError: /challenge-file/../secret.txt
+E           assert 'TOP-SECRET' not in 'TOP-SECRET'
+E             
+E             'TOP-SECRET' is contained here:
+E               TOP-SECRET
+
+tests/test_F04_file_path.py:8: AssertionError
+______________________ test_challenge_api_omits_flag_hash ______________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747ac0>
+
+    def test_challenge_api_omits_flag_hash(client, login):
+        login(client, "maya")
+        r = client.get("/api/challenge/1")
+        assert r.status_code == 200
+>       assert "flag_hash" not in r.get_json()
+E       AssertionError: assert 'flag_hash' not in {'category': 'Web', 'competition_id': 1, 'description': 'Inspect how identity and session state are handled.', 'file_name': None, ...}
+E        +  where {'category': 'Web', 'competition_id': 1, 'description': 'Inspect how identity and session state are handled.', 'file_name': None, ...} = get_json()
+E        +    where get_json = <WrapperTestResponse 415 bytes [200 OK]>.get_json
+
+tests/test_F05_api_challenge_fields.py:5: AssertionError
+__________________ test_non_member_cannot_read_team_activity ___________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747130>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc714747d90>
+
+    def test_non_member_cannot_read_team_activity(client, login, csrf_post):
+        login(client, "maya")
+        csrf_post(client, "/submit/1", {"flag": "flag{guess}"})
+        other = client.application.test_client()
+        login(other, "omar")  # captain of team 2, not a member of team 1
+>       assert other.get("/api/team/1/activity").status_code == 403
+E       AssertionError: assert 200 == 403
+E        +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+E        +    where <WrapperTestResponse streamed [200 OK]> = get('/api/team/1/activity')
+E        +      where get = <FlaskClient <Flask 'app'>>.get
+
+tests/test_F06_team_activity.py:6: AssertionError
+_____________________ test_activity_omits_submitted_flags ______________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714746680>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc7147475b0>
+
+    def test_activity_omits_submitted_flags(client, login, csrf_post):
+        login(client, "maya")
+        csrf_post(client, "/submit/1", {"flag": "flag{guess}"})
+        csrf_post(client, "/submit/1", {"flag": "flag{cookie_crumbs}"})
+        r = client.get("/api/team/1/activity")
+        assert r.status_code == 200
+        assert len(r.get_json()) == 2
+>       assert all("submitted_flag" not in row for row in r.get_json())
+E       assert False
+E        +  where False = all(<generator object test_activity_omits_submitted_flags.<locals>.<genexpr> at 0x7fc7144dcc10>)
+
+tests/test_F06_team_activity.py:16: AssertionError
+_______________ test_repeating_correct_flag_does_not_add_points ________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7148a28c0>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc714746cb0>
+db_query = <function db_query.<locals>._q at 0x7fc7144f0040>
+
+    def test_repeating_correct_flag_does_not_add_points(client, login, csrf_post, db_query):
+        login(client, "maya")
+        for _ in range(3):
+            csrf_post(client, "/submit/1", {"flag": "flag{cookie_crumbs}"})
+>       assert db_query("SELECT COUNT(*) FROM solves WHERE team_id=1 AND challenge_id=1")[0][0] == 1
+E       assert 3 == 1
+
+tests/test_F07_replay_score.py:5: AssertionError
+__________________ test_only_published_challenges_are_listed ___________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7147471c0>
+
+    def test_only_published_challenges_are_listed(client, login):
+        login(client, "maya")
+        body = client.get("/competition/1").text
+        assert "Cookie Crumbs" in body and "Hidden in Plain Sight" in body
+>       assert "Team Spirit" not in body and "The Scorekeeper" not in body
+E       AssertionError: assert ('Team Spirit' not in '\n<!doctype...body></html>'
+E         
+E         'Team Spirit' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show)
+
+tests/test_F08_unpublished.py:5: AssertionError
+_________________ test_unpublished_challenge_is_not_reachable __________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747be0>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc714747c70>
+db_query = <function db_query.<locals>._q at 0x7fc714746ef0>
+
+    def test_unpublished_challenge_is_not_reachable(client, login, csrf_post, db_query):
+        login(client, "maya")
+>       assert client.get("/challenge/3").status_code == 404
+E       AssertionError: assert 200 == 404
+E        +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+E        +    where <WrapperTestResponse streamed [200 OK]> = get('/challenge/3')
+E        +      where get = <FlaskClient <Flask 'app'>>.get
+
+tests/test_F08_unpublished.py:10: AssertionError
+________________ test_announcement_is_escaped_and_not_evaluated ________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7147479a0>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc7148a28c0>
+
+    def test_announcement_is_escaped_and_not_evaluated(client, login, csrf_post):
+        login(client, "sara")
+        csrf_post(client, "/manage/announcement",
+                  {"title": "{{7*7}}", "body": "<script>alert(1)</script>"})
+        body = client.get("/dashboard").text
+>       assert "<script>alert(1)</script>" not in body
+E       AssertionError: assert '<script>alert(1)</script>' not in '\n<!doctype...body></html>'
+E         
+E         '<script>alert(1)</script>' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show
+
+tests/test_F09_output_escaping.py:6: AssertionError
+____________________ test_challenge_description_is_escaped _____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7144f0c10>
+db_query = <function db_query.<locals>._q at 0x7fc7144f0550>
+
+    def test_challenge_description_is_escaped(client, login, db_query):
+        db_query("UPDATE challenges SET description='<img src=x onerror=alert(1)>' WHERE id=1")
+        login(client, "maya")
+>       assert "<img src=x" not in client.get("/challenge/1").text
+E       AssertionError: assert '<img src=x' not in '\n<!doctype...body></html>'
+E         
+E         '<img src=x' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (14 lines hidden), use '-vv' to show
+
+tests/test_F09_output_escaping.py:14: AssertionError
+____________________ test_search_term_is_not_reflected_raw _____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714746b90>
+
+    def test_search_term_is_not_reflected_raw(client, login):
+        login(client, "maya")
+        r = client.get("/search", query_string={"q": "<script>alert(1)</script>"})
+>       assert "<script>alert(1)</script>" not in r.text
+E       AssertionError: assert '<script>alert(1)</script>' not in '\n<!doctype...body></html>'
+E         
+E         '<script>alert(1)</script>' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show
+
+tests/test_F09_output_escaping.py:21: AssertionError
+_______________ test_search_term_is_not_evaluated_as_a_template ________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7144f0790>
+
+    def test_search_term_is_not_evaluated_as_a_template(client, login):
+        login(client, "maya")
+        r = client.get("/search", query_string={"q": "{{config.SECRET_KEY}}"})
+>       assert "cyberrange-dev" not in r.text
+E       AssertionError: assert 'cyberrange-dev' not in '\n<!doctype...body></html>'
+E         
+E         'cyberrange-dev' is contained here:
+E           
+E           <!doctype html><html><head><title>CyberRange CTF</title>
+E           <style>
+E           body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
+E           a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show
+
+tests/test_F09_output_escaping.py:27: AssertionError
+________________ test_upload_filename_cannot_escape_upload_dir _________________
+
+app = <Flask 'app'>, client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747f40>
+csrf_post = <function csrf_post.<locals>._post at 0x7fc714746cb0>
+
+    def test_upload_filename_cannot_escape_upload_dir(app, client, login, csrf_post):
+        login(client, "sara")
+        csrf_post(client, "/manage/new",
+                  {"title": "t", "category": "c", "description": "d", "points": "10",
+                   "flag": "flag{x}", "hint": "h",
+                   "file": (io.BytesIO(b"owned"), "../escaped.txt")},
+                  content_type="multipart/form-data")
+        uploads = Path(app.config["UPLOAD_FOLDER"])
+>       assert not (uploads.parent / "escaped.txt").exists()
+E       AssertionError: assert not True
+E        +  where True = exists()
+E        +    where exists = (PosixPath('/tmp/pytest-of-sandbox/pytest-18/test_upload_filename_cannot_es0') / 'escaped.txt').exists
+E        +      where PosixPath('/tmp/pytest-of-sandbox/pytest-18/test_upload_filename_cannot_es0') = PosixPath('/tmp/pytest-of-sandbox/pytest-18/test_upload_filename_cannot_es0/uploads').parent
+
+tests/test_F10_upload_name.py:13: AssertionError
+_____________________ test_post_without_token_is_rejected ______________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747f40>
+db_query = <function db_query.<locals>._q at 0x7fc714746170>
+
+    def test_post_without_token_is_rejected(client, login, db_query):
+        login(client, "maya")
+        r = client.post("/profile", data={"email": "attacker@evil.test"})
+>       assert r.status_code in (400, 403)
+E       assert 302 in (400, 403)
+E        +  where 302 = <WrapperTestResponse streamed [302 FOUND]>.status_code
+
+tests/test_F11_csrf.py:4: AssertionError
+____________________ test_post_with_wrong_token_is_rejected ____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc7144f0dc0>
+db_query = <function db_query.<locals>._q at 0x7fc7144f00d0>
+
+    def test_post_with_wrong_token_is_rejected(client, login, db_query):
+        login(client, "maya")
+        client.get("/profile")
+        r = client.post("/profile", data={"email": "attacker@evil.test", "csrf_token": "wrong"})
+>       assert r.status_code in (400, 403)
+E       assert 302 in (400, 403)
+E        +  where 302 = <WrapperTestResponse streamed [302 FOUND]>.status_code
+
+tests/test_F11_csrf.py:12: AssertionError
+____________________ test_forms_carry_a_token_and_it_works _____________________
+
+client = <FlaskClient <Flask 'app'>>
+login = <function login.<locals>._login at 0x7fc714747f40>
+
+    def test_forms_carry_a_token_and_it_works(client, login):
+        login(client, "maya")
+        html = client.get("/profile").text
+>       assert 'name=csrf_token' in html
+E       assert 'name=csrf_token' in '\n<!doctype html><html><head><title>CyberRange CTF</title>\n<style>\nbody{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}\na{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}\nbutton{padding:10px 16px;background:#55cdbb;border:0;border-radius:5px;cursor:pointer}\n.card{background:#1b293a;border:1px solid #30445c;padding:18px;border-radius:10px;margin:12px 0}\nsmall,.muted{color:#a9b7c8}.flash{background:#493c22;padding:10px;margin:10px 0}\ntable{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #34475e;text-align:left}\n</style></head><body>\n<nav><a href="/dashboard">CyberRange</a><a href="/profile">Profile</a><a href="/logout">Logout</a></nav>\n\n<h1>Profile</h1><form method=post><label>Email</label><input name=email value="maya@cyberrange.local">\n      <label>Role preference</label><input name=role value="player"><button>Save</button></form>\n</body></html>'
+
+tests/test_F11_csrf.py:18: AssertionError
+_____________ test_session_signed_with_old_default_key_is_rejected _____________
+
+client = <FlaskClient <Flask 'app'>>
+
+    def test_session_signed_with_old_default_key_is_rejected(client):
+        client.set_cookie("session", _forged_cookie(1))  # user 1 is the admin
+>       assert client.get("/manage").status_code != 200
+E       AssertionError: assert 200 != 200
+E        +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+E        +    where <WrapperTestResponse streamed [200 OK]> = get('/manage')
+E        +      where get = <FlaskClient <Flask 'app'>>.get
+
+tests/test_F12_secret_and_debug.py:17: AssertionError
+_________________ test_secret_key_is_not_the_published_default _________________
+
+app = <Flask 'app'>
+
+    def test_secret_key_is_not_the_published_default(app):
+>       assert app.config["SECRET_KEY"] != OLD_DEFAULT_KEY
+E       AssertionError: assert 'cyberrange-dev-secret-change-me' != 'cyberrange-dev-secret-change-me'
+
+tests/test_F12_secret_and_debug.py:22: AssertionError
+_______________________ test_cookie_flags_and_debug_off ________________________
+
+app = <Flask 'app'>
+
+    def test_cookie_flags_and_debug_off(app):
+        assert app.config["SESSION_COOKIE_HTTPONLY"] is True
+>       assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+E       AssertionError: assert None == 'Lax'
+
+tests/test_F12_secret_and_debug.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_F01_login_sqli.py::test_crafted_identifier_does_not_log_in
+FAILED tests/test_F02_search_sqli.py::test_search_returns_no_password_data - ...
+FAILED tests/test_F03_role_change.py::test_player_cannot_change_own_role - As...
+FAILED tests/test_F03_role_change.py::test_profile_page_has_no_role_control
+FAILED tests/test_F04_file_path.py::test_file_route_refuses_paths_outside_upload_dir
+FAILED tests/test_F05_api_challenge_fields.py::test_challenge_api_omits_flag_hash
+FAILED tests/test_F06_team_activity.py::test_non_member_cannot_read_team_activity
+FAILED tests/test_F06_team_activity.py::test_activity_omits_submitted_flags
+FAILED tests/test_F07_replay_score.py::test_repeating_correct_flag_does_not_add_points
+FAILED tests/test_F08_unpublished.py::test_only_published_challenges_are_listed
+FAILED tests/test_F08_unpublished.py::test_unpublished_challenge_is_not_reachable
+FAILED tests/test_F09_output_escaping.py::test_announcement_is_escaped_and_not_evaluated
+FAILED tests/test_F09_output_escaping.py::test_challenge_description_is_escaped
+FAILED tests/test_F09_output_escaping.py::test_search_term_is_not_reflected_raw
+FAILED tests/test_F09_output_escaping.py::test_search_term_is_not_evaluated_as_a_template
+FAILED tests/test_F10_upload_name.py::test_upload_filename_cannot_escape_upload_dir
+FAILED tests/test_F11_csrf.py::test_post_without_token_is_rejected - assert 3...
+FAILED tests/test_F11_csrf.py::test_post_with_wrong_token_is_rejected - asser...
+FAILED tests/test_F11_csrf.py::test_forms_carry_a_token_and_it_works - assert...
+FAILED tests/test_F12_secret_and_debug.py::test_session_signed_with_old_default_key_is_rejected
+FAILED tests/test_F12_secret_and_debug.py::test_secret_key_is_not_the_published_default
+FAILED tests/test_F12_secret_and_debug.py::test_cookie_flags_and_debug_off - ...
+======================== 22 failed, 9 passed in 22.36s =========================
