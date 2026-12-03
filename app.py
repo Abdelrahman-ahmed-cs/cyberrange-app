@@ -1,6 +1,6 @@
 import os, sqlite3
 from functools import wraps
-from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
+from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_from_directory, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -245,9 +245,8 @@ def profile():
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
-    path=os.path.join(app.config["UPLOAD_FOLDER"],filename)
-    if not os.path.exists(path): abort(404)
-    return send_file(path,as_attachment=True)
+    # send_from_directory joins the path safely and answers 404 for anything outside the folder.
+    return send_from_directory(app.config["UPLOAD_FOLDER"],filename,as_attachment=True)
 
 @app.route("/search")
 @login_required
