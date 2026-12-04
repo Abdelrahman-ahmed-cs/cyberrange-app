@@ -13,15 +13,14 @@ pip install -r requirements.txt
 ## 1. Run the regression suite on both versions
 
 ```bash
-# hardened code
-git checkout v1.1-hardening
+# fixed code (main)
+git checkout main
 python -m pytest -v                       # expect all tests to pass (31)
 
-# starter code with the same tests
-git checkout main
-git checkout v1.1-hardening -- tests      # bring the suite onto main
+# original vulnerable starter (tag starter-vulnerable, commit 06e5fdb), with the same tests
+git checkout starter-vulnerable
+git checkout main -- tests                # bring the suite onto the starter
 python -m pytest -v                       # expect failures in every F01 to F12 file
-git checkout main -- tests                # restore the starter tests
 git clean -fd tests                       # remove the copied test files
 ```
 
@@ -30,18 +29,18 @@ Saved outputs: `docs/evidence/pytest-main.txt` and `docs/evidence/pytest-v1.1-ha
 ## 2. Replay the attacks against a running server
 
 ```bash
-git checkout main
+git checkout starter-vulnerable
 python -c "import app; app.app.run(port=5001)" &
 python scripts/demo_exploits.py http://127.0.0.1:5001 "$(pwd)"
 ```
 
-`scripts/` exists only on `v1.1-hardening`, so copy it out first (`git checkout v1.1-hardening -- scripts`). Expected on `main`: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, `docs/evidence/exploits-on-v1.1-hardening.txt`.
+`scripts/` is not in the starter, so copy it out from `main` first (`git checkout main -- scripts`). Expected on the starter: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, `docs/evidence/exploits-on-v1.1-hardening.txt`.
 
 ## 3. Manual checks in a browser (at least five findings)
 
 Demo accounts are in the README. Use a private window.
 
-| Finding | Do this on main | Expect on main | Expect on v1.1-hardening |
+| Finding | Do this on the starter | Expect on the starter | Expect on the fixed code |
 |---|---|---|---|
 | F03 | Sign in as maya, open Profile, type `admin` into the role box, Save, open `/manage` | Challenge management opens | No role box. `/manage` shows 403 |
 | F02 | As maya open `/search?q=zzz%25' UNION SELECT id,password_hash,email,0 FROM users --` | Hashes listed | Empty result list |
