@@ -20,8 +20,5 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Check the application compiles
-        run: python -m py_compile app.py
       - name: Run tests
-        if: github.ref != 'refs/heads/main'
-        run: python -m pytest -v
+        run: python -m pytest -q
