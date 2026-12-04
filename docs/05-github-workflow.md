@@ -4,7 +4,7 @@ Nothing has been pushed. The repository name is `cyberrange-app` (private). Poin
 
 ## Branch model
 
-- `main`: the starter project, unchanged (first commit).
+- `main`: the starter project, at the code of the first commit `06e5fdb`. The fixes went through pull requests and were collected on `v1.1-hardening`; `main` was then put back on the starter code in a single commit, so the vulnerable version stays reproducible.
 - `fix/F01-login-sqli` to `fix/F12-secret-and-debug`: one branch per finding, each from `main`, each with one commit that holds the code fix, its test file and the shared `tests/conftest.py`. F09 has a second commit that adds one more test.
 - `v1.1-hardening`: all twelve fixes merged in order, then the docs, evidence, CI and README.
 
@@ -12,9 +12,9 @@ Nothing has been pushed. The repository name is `cyberrange-app` (private). Poin
 
 1. Open the issue with the text in `docs/github/Fxx-issue.md`.
 2. Push the branch `fix/Fxx-...`.
-3. Open a pull request against `main` with `docs/github/Fxx-pr.md`; replace `#ISSUE` with the issue number so the merge closes it.
+3. Open a pull request against `main` with `docs/github/Fxx-pr.md`; replace `#ISSUE` with the issue number so the merge closes it. The review and the checks happen on that pull request.
 4. Leave the review comment from the same file. A teammate other than the author reviews and approves.
-5. Merge fixes into `v1.1-hardening` in the order below.
+5. Merge the same branch into `v1.1-hardening` in the order below; that branch is where the twelve fixes are collected together.
 
 ## Merge order and why
 
