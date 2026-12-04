@@ -181,6 +181,8 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 - Before: `docs/evidence/exploits-on-main.txt`, line `F04` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F04` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
 
+- Evidence type: code evidence only. This finding has no browser state to screenshot, so the proof is the exploit line and the regression test output above.
+
 **Regression test:** tests/test_F04_file_path.py::test_file_route_refuses_paths_outside_upload_dir (three encodings) and a positive download test
 
 **Branch:** `fix/F04-file-path-traversal`. Issue and PR text: `docs/github/F04-issue.md`, `docs/github/F04-pr.md`.
@@ -337,6 +339,8 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F08` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F08` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+
+- Evidence type: code evidence only. This finding has no browser state to screenshot, so the proof is the exploit line and the regression test output above.
 - Screenshot after the fix: none. No screenshot in `docs/evidence/` shows this fix; the SAFE line and the regression tests above are the evidence.
 
 **Regression test:** tests/test_F08_unpublished.py (list, direct fetch, API, search, submit, and staff still see drafts)
@@ -415,6 +419,8 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F10` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F10` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+
+- Evidence type: code evidence only. This finding has no browser state to screenshot, so the proof is the exploit line and the regression test output above.
 - Screenshot after the fix: none. No screenshot in `docs/evidence/` shows this fix; the SAFE line and the regression tests above are the evidence.
 
 **Regression test:** tests/test_F10_upload_name.py (traversal blocked, normal upload still saved)
@@ -455,6 +461,8 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F11` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F11` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+
+- Evidence type: code evidence only. This finding has no browser state to screenshot, so the proof is the exploit line and the regression test output above.
 
 **Regression test:** tests/test_F11_csrf.py (no token, wrong token, and a form-supplied token works)
 
