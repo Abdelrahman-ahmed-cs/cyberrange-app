@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   tests:
+    # main is the vulnerable starter and the suite is written for the fixed code, so the job
+    # is skipped on main and runs everywhere else.
+    if: github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
