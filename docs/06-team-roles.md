@@ -11,4 +11,14 @@ The brief requires teams of 5 or 6, one submission per team, a clear responsibil
 | 5. Test and CI lead | | `tests/`, `.github/workflows/tests.yml`, evidence | F09, F11 | Run both pytest runs; explain `conftest.py` |
 | 6. Project and submission lead (optional sixth member, or shared) | | Git branches, issues, PRs, docs 04 and 05, the single submission | | Explain merge order; make the one submission |
 
+Team members (role assignments are not decided yet, so the Name column above is still blank):
+
+| Name | Student ID |
+|---|---|
+| Ahmed Mohamed Saad Mohamed | 2406249613 |
+| Abdelrahman Ahmed Abdelhamid | 2406244856 |
+| Ahmed Mahmoud Ragab | 2406243603 |
+| Ahmed Atef Mohamed Mosaad elwakeel | 2406243529 |
+| Youssef mohamed abdallah elsayed | 2406246278 |
+
 Rules the team follows: each finding has an author and a different reviewer on its pull request; every member runs the validation guide once; questions in the discussion can go to any member, so everyone reads `02-findings.md` in full.
