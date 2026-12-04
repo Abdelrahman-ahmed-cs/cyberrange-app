@@ -33,7 +33,7 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 `.github/workflows/tests.yml` runs the test suite on every push and pull request (Python 3.12, dependencies from `requirements.txt`).
 
-The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest`, which puts the repository root on `sys.path`, so `v1.1-hardening` and every pull request run green (31 passed). Pushes to `main` skip the test job: `main` is the vulnerable starter and the suite is written for the fixed code, so the checks there would always be red by design.
+The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest`, which puts the repository root on `sys.path`, so `v1.1-hardening` and every pull request run green (31 passed). Pushes to `main` run the compile check only: `main` is the vulnerable starter and the suite is written for the fixed code, so the tests run on every other branch and on every pull request, and never on `main`.
 
 ## Pushing later
 
