@@ -1,36 +1,74 @@
 digraph DFD {
-  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
-  labelloc=t; fontsize=12;
-  label="CyberRange Level 1 DFD\nTwo trust boundaries. TB1 is crossed where a request leaves the browser zone and enters the Flask process (flows 1, 3, 5, 8, 11, 13, 15).\nTB2 is crossed where the Flask process reaches the data tier (flows 2, 4, 6, 7, 9, 10, 12, 14).\nRed dashed boxes are zones. The role boundary is a note on P5 and P7, not a third boundary.";
+  graph [rankdir=LR, newrank=true, bgcolor="#ffffff", pad=.28, nodesep=.27, ranksep=1.05,
+         splines=polyline, labelloc=t, labeljust=l, fontname="Arial", fontsize=27,
+         fontcolor="#102536", label="CyberRange  /  Level 1 data flow diagram"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13, color="#9cb4be",
+        fillcolor="#ffffff", fontcolor="#102536", penwidth=1.15, margin=".18,.10"];
+  edge [color="#316b70", fontcolor="#184f53", fontname="Arial", fontsize=14,
+        arrowsize=.7, penwidth=1.25];
 
-  subgraph cluster_zone1 { label="Untrusted zone:\ninternet and user browsers"; style="dashed"; color=red; fontcolor=red; margin=14;
-    player [label="Player\n(browser)", shape=box];
-    author [label="Challenge author\n(browser)", shape=box];
-    admin  [label="Administrator\n(browser)", shape=box];
+  subgraph cluster_browsers {
+    label="Browser actors";
+    fontname="Arial"; fontsize=16; fontcolor="#2a4d65"; color="#b1c5d1"; fillcolor="#eef5fa"; style="rounded,filled"; margin=20;
+    player [label="Player"];
+    author [label="Challenge author"];
+    admin [label="Administrator"];
+    { rank=same; player; author; admin; }
   }
-  subgraph cluster_zone2 { label="Trusted zone: Flask application process (enforces access control)"; style="dashed"; color=red; fontcolor=red; margin=14;
-    p1 [label="P1 Authentication\nand session\n/register /login /logout", shape=ellipse];
-    p2 [label="P2 Profile and teams\n/profile /team/*", shape=ellipse];
-    p3 [label="P3 Browse and search\n/dashboard /competition /challenge\n/search /leaderboard", shape=ellipse];
-    p4 [label="P4 Flag submission\nand scoring\n/submit/<id>", shape=ellipse];
-    p5 [label="P5 Content management\n/manage /manage/new\n/manage/announcement\nrole: author or admin only", shape=ellipse];
-    p6 [label="P6 File delivery\n/challenge-file/<name>", shape=ellipse];
-    p7 [label="P7 JSON API\n/api/me /api/challenge\n/api/team/<id>/activity\nrole: object-level checks per request", shape=ellipse];
+
+  subgraph cluster_flask {
+    label="TB1  ·  Flask application";
+    fontname="Arial"; fontsize=16; fontcolor="#144f50"; color="#4e8e86"; fillcolor="#eaf7f3";
+    style="rounded,dashed,filled"; penwidth=1.5; margin=20;
+    node [color="#79a79f"];
+    p1 [label="P1  Authentication and session"];
+    p2 [label="P2  Profile and teams"];
+    p3 [label="P3  Browse and search"];
+    p4 [label="P4  Flag submission and scoring"];
+    p5 [label="P5  Content management\nAuthor and administrator roles"];
+    p6 [label="P6  File delivery"];
+    p7 [label="P7  JSON API\nObject-level access checks"];
+    { rank=same; p1; p2; p3; p4; p5; p6; p7; }
   }
-  subgraph cluster_zone3 { label="Trusted zone: data tier on the server disk"; style="dashed"; color=red; fontcolor=red; margin=14;
-    d1 [label="D1 users\n(password_hash, role)", shape=cylinder];
-    d2 [label="D2 teams, members\n(invite_code)", shape=cylinder];
-    d3 [label="D3 challenges\n(flag_hash, hint, is_published)", shape=cylinder];
-    d4 [label="D4 submissions, solves\n(submitted_flag, points)", shape=cylinder];
-    d5 [label="D5 announcements", shape=cylinder];
-    d6 [label="D6 instance/uploads\n(challenge files)", shape=cylinder];
+
+  subgraph cluster_storage {
+    label="TB2  ·  Local data tier";
+    fontname="Arial"; fontsize=16; fontcolor="#794926"; color="#b27b52"; fillcolor="#fdf4e9";
+    style="rounded,dashed,filled"; penwidth=1.5; margin=20;
+    node [shape=cylinder, style=filled, color="#bc9474"];
+    d1 [label="D1  Users"];
+    d2 [label="D2  Teams and members"];
+    d3 [label="D3  Challenges"];
+    d4 [label="D4  Submissions and solves"];
+    d5 [label="D5  Announcements"];
+    d6 [label="D6  Uploaded files"];
+    { rank=same; d1; d2; d3; d4; d5; d6; }
   }
-  player -> p1 [label="1 credentials"]; p1 -> d1 [label="2 lookup user, hash"];
-  player -> p2 [label="3 email, invite code"]; p2 -> d1; p2 -> d2 [label="4 membership"];
-  player -> p3 [label="5 page and search requests"]; p3 -> d3 [label="6 challenge rows"]; p3 -> d4 [label="7 scores"]; p3 -> d5;
-  player -> p4 [label="8 flag guess"]; p4 -> d3 [label="9 flag_hash check"]; p4 -> d4 [label="10 submission, solve"];
-  author -> p5 [label="11 challenge, flag, file, announcement"]; admin -> p5; p5 -> d3; p5 -> d5; p5 -> d6 [label="12 save upload"];
-  player -> p6 [label="13 file name"]; d6 -> p6 [label="14 file bytes"];
-  player -> p7 [label="15 API calls"]; p7 -> d1; p7 -> d3; p7 -> d4;
-  p1 -> player [label="session cookie", style=dotted];
+
+  player -> p1 [label="1  Credentials"];
+  p1 -> d1 [label="2  User lookup"];
+  player -> p2 [label="3  Email and invite"];
+  p2 -> d2 [label="4  Membership"];
+  player -> p3 [label="5  Browse or search"];
+  p3 -> d3 [label="6  Challenge rows"];
+  p3 -> d4 [label="7  Scores"];
+  player -> p4 [label="8  Flag guess"];
+  p4 -> d3 [label="9  Flag hash check"];
+  p4 -> d4 [label="10  Submission and solve"];
+  author -> p5 [label="11  Content and flags"];
+  admin -> p5 [label="11  Content and flags"];
+  p5 -> d6 [label="12  Save upload"];
+  player -> p6 [label="13  Filename"];
+  p6 -> d6 [label="14  File bytes", dir=back];
+  player -> p7 [label="15  API requests"];
+
+  edge [color="#738b96", style=dotted, penwidth=1.1, arrowsize=.56, constraint=false];
+  p2 -> d1 [tooltip="Profile update"];
+  p3 -> d5 [tooltip="Announcement read"];
+  p5 -> d3 [tooltip="Challenge write"];
+  p5 -> d5 [tooltip="Announcement write"];
+  p7 -> d1 [tooltip="API user read"];
+  p7 -> d3 [tooltip="API challenge read"];
+  p7 -> d4 [tooltip="API submission read"];
+  p1 -> player [tooltip="Session cookie"];
 }

@@ -1,8 +1,6 @@
 # GitHub issue and pull-request text
 
-Ready to paste. One issue and one PR per finding, plus the review comment to leave on each PR. Replace `#ISSUE` in a PR with the real issue number once the issue exists. Nothing here has been pushed.
-
-Suggested labels: `security`, severity (`critical`, `high`, `medium`), and `F01`..`F12`.
+Archived write-ups for the 12 findings. For the live issues, merged pull requests and review status, see the [GitHub workflow](../05-github-workflow.md#issues-pull-requests-and-reviews).
 
 | ID | Branch | Issue | PR |
 |---|---|---|---|

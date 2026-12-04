@@ -1,22 +1,30 @@
 # 03 Microsoft Threat Modeling Tool
 
-## Status of the .tm7 file
+## Saved model and report
 
-The Microsoft Threat Modeling Tool runs only on Windows. The model is in this repo at `docs/diagrams/CyberRange.tm7`, made in the tool and reviewed there: every generated threat has a state and a recorded justification. The exported report is `docs/diagrams/CyberRange-tmt-report.htm`. This document keeps the content that went into the model and the reasoning behind each decision, so the decisions can be read without opening the tool.
+The [Microsoft TMT model](diagrams/CyberRange.tm7) contains one diagram with 24 flows and 282 threat instances. The [exported report](diagrams/CyberRange-tmt-report.htm) records the threat analysis.
 
-## Model contents to enter
+| Model state | Threat instances |
+| --- | ---: |
+| Mitigated | 99 |
+| Not Applicable | 72 |
+| Needs Investigation | 111 |
 
-Use the default template, and draw the same Level 1 DFD as `diagrams/dfd-level1.svg`:
+All 282 entries have justification text in the saved model. Review the 111 open dispositions in the tool and confirm whether the manually identified threats are represented as custom threats. The table below summarizes the team's threat decisions by theme.
+
+## Model contents
+
+The saved model follows the [Level 1 DFD](diagrams/dfd-level1.svg).
 
 - External interactors: Player, Challenge author, Administrator (browser).
 - Processes: P1 Authentication and session, P2 Profile and teams, P3 Browse and search, P4 Flag submission and scoring, P5 Content management, P6 File delivery, P7 JSON API.
 - Data stores: D1 users, D2 teams and members, D3 challenges, D4 submissions and solves, D5 announcements, D6 uploads folder.
 - Trust boundaries: TB1 (browser to Flask process), TB2 (Flask process to data tier). Draw the role boundary as a note on P5 and P7.
-- Flows: the 15 flows in `01-threat-model.md`, each marked HTTP and, where the app sends a cookie, with authentication set.
+- Flows: the 24 flow entries documented in the [threat model](01-threat-model.md#data-flows), including separate content-management flows for authors and administrators.
 
-## Threats the tool is expected to produce, and our decision
+## Threat decisions by theme
 
-The tool generates threats per element from STRIDE. These are the ones we expect and how we decided. Update the table against the real report when the file exists.
+The table groups generated STRIDE threat types and records the project reasoning. See the exported report for individual instances.
 
 | Generated threat (typical title) | Decision | Reason |
 |---|---|---|
@@ -52,11 +60,3 @@ The tool works from the shapes in the diagram. It cannot see these:
 - **Hard-coded secret in source** and debug mode on (F12).
 - **Over-sharing in API responses:** `SELECT *` in JSON (F05).
 - **Mass assignment:** a form field that writes a privileged column (F03).
-
-## Hand-off steps for the student on Windows
-
-1. Install the Microsoft Threat Modeling Tool.
-2. Create a new model and draw the diagram above.
-3. Run Analysis View and export the report.
-4. For each generated threat, set the status (Not started, Needs investigation, Not applicable, Mitigated) and write the justification from the table. Add the missed threats above as custom threats.
-5. Save as `docs/diagrams/CyberRange.tm7` and export the HTML report as `docs/diagrams/CyberRange-tmt-report.htm`. Both are committed in this repo.

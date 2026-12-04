@@ -4,9 +4,13 @@ System: CyberRange, a Flask and SQLite platform where players register, join tea
 
 ## Level 1 data flow diagram
 
-![Level 1 DFD](diagrams/dfd-level1.svg)
+![Level 1 data flow diagram with browser actors, Flask processes, and local data stores](diagrams/dfd-level1.svg)
 
-Sources: `diagrams/dfd-level1.dot` (Graphviz) and `diagrams/dfd-level1.svg`, which is the picture above. Regenerate it with `dot -Tsvg diagrams/dfd-level1.dot -o diagrams/dfd-level1.svg`. The numbered flows in the picture match the flow table below.
+Solid arrows show the numbered flows. Dotted arrows show the supplemental flows listed below. The dashed borders mark TB1 and TB2. Each row shows one Flask process. Repeated actor names and store IDs identify the same actor or data store.
+
+[Editable SVG](diagrams/dfd-level1.svg) · [Diagram generator](diagrams/render-dfd.mjs) · [Graphviz flow reference](diagrams/dfd-level1.dot)
+
+From the repository root, regenerate the export with `node docs/diagrams/render-dfd.mjs`.
 
 ## Assets
 
@@ -60,20 +64,36 @@ D1 users. D2 teams and members. D3 challenges. D4 submissions and solves. D5 ann
 | 8 | Player | P4 | flag guess |
 | 9 | P4 | D3 | flag hash check |
 | 10 | P4 | D4 | submission, solve |
-| 11 | Author, admin | P5 | challenge, flag, file, announcement |
+| 11 | Challenge author | P5 | challenge, flag, file, announcement |
+| 11 | Administrator | P5 | challenge, flag, file, announcement |
 | 12 | P5 | D6 | uploaded file |
 | 13 | Player | P6 | file name |
 | 14 | D6 | P6 | file bytes |
 | 15 | Player | P7 | API calls |
 
+The eight dotted flows complete the 24 flow entries in the saved Microsoft TMT model.
+
+| From | To | Data |
+| --- | --- | --- |
+| P2 | D1 | Profile update |
+| P3 | D5 | Announcement read |
+| P5 | D3 | Challenge write |
+| P5 | D5 | Announcement write |
+| P7 | D1 | API user read |
+| P7 | D3 | API challenge read |
+| P7 | D4 | API submission read |
+| P1 | Player | Session cookie |
+
+The DFD and TMT model focus on security-relevant paths. The application also reads the SQLite `competitions` table for the dashboard and competition page.
+
 ## Trust boundaries
 
-Two boundaries, not three. The role boundary (player, author, admin) sits inside TB2: it is enforced by `role_required` and the object-level check in each route, between the same Flask process and the same data tier. It is recorded as a note on P5 and P7 in the diagram, and its threats are listed against TB2 below.
+The Flask process enforces role and object-level authorization at its endpoints. P5 and P7 annotate those checks on the DFD.
 
 | ID | Boundary | What crosses it | Main risks |
-|---|---|---|---|
-| TB1 | Browser and network to the Flask process | Every request, cookie and upload (flows 1, 3, 5, 8, 11, 13, 15) | Spoofing, injection, CSRF, forged cookies |
-| TB2 | Flask process to the data tier | SQL and file paths (flows 2, 4, 6, 7, 9, 10, 12, 14) | SQL injection, path traversal, overly broad queries, role checks that are missing or bypassable |
+| --- | --- | --- | --- |
+| TB1 | Browser to Flask process | Requests, cookies and uploads (1, 3, 5, 8, 11, 13, 15), plus the session cookie response | Spoofing, injection, CSRF, forged cookies |
+| TB2 | Flask process to local data tier | SQL and file operations (2, 4, 6, 7, 9, 10, 12, 14), plus the supplementary reads and writes | SQL injection, path traversal, overbroad queries and missing access checks |
 
 ## Threats by boundary and the findings they produced
 

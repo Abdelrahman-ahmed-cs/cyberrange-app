@@ -1,6 +1,6 @@
 # 05 GitHub workflow
 
-Nothing has been pushed. The repository name is `cyberrange-app` (private). Point the local repo at it when you push.
+The private GitHub repository contains 12 closed issues and 12 merged fix pull requests. Issue numbers match the finding numbers (F01 is issue #1). Fixes are PRs #13–#24 and the docs/CI integration is PR #25.
 
 ## Branch model
 
@@ -8,13 +8,24 @@ Nothing has been pushed. The repository name is `cyberrange-app` (private). Poin
 - `fix/F01-login-sqli` to `fix/F12-secret-and-debug`: one branch per finding, each from `main`, each with one commit that holds the code fix, its test file and the shared `tests/conftest.py`. F09 has a second commit that adds one more test.
 - `v1.1-hardening`: all twelve fixes merged in order, then the docs, evidence, CI and README.
 
-## Steps for each finding
+## Issues, pull requests and reviews
 
-1. Open the issue with the text in `docs/github/Fxx-issue.md`.
-2. Push the branch `fix/Fxx-...`.
-3. Open a pull request against `main` with `docs/github/Fxx-pr.md`; replace `#ISSUE` with the issue number so the merge closes it. The review and the checks happen on that pull request.
-4. Leave the review comment from the same file. A teammate other than the author reviews and approves.
-5. Merge the same branch into `v1.1-hardening` in the order below; that branch is where the twelve fixes are collected together.
+| Finding | Issue | Merged fix |
+| --- | --- | --- |
+| F01 | [#1](https://github.com/ahmedsaad64844/cyberrange-app/issues/1) | [#13](https://github.com/ahmedsaad64844/cyberrange-app/pull/13) |
+| F02 | [#2](https://github.com/ahmedsaad64844/cyberrange-app/issues/2) | [#14](https://github.com/ahmedsaad64844/cyberrange-app/pull/14) |
+| F03 | [#3](https://github.com/ahmedsaad64844/cyberrange-app/issues/3) | [#15](https://github.com/ahmedsaad64844/cyberrange-app/pull/15) |
+| F04 | [#4](https://github.com/ahmedsaad64844/cyberrange-app/issues/4) | [#16](https://github.com/ahmedsaad64844/cyberrange-app/pull/16) |
+| F05 | [#5](https://github.com/ahmedsaad64844/cyberrange-app/issues/5) | [#17](https://github.com/ahmedsaad64844/cyberrange-app/pull/17) |
+| F06 | [#6](https://github.com/ahmedsaad64844/cyberrange-app/issues/6) | [#18](https://github.com/ahmedsaad64844/cyberrange-app/pull/18) |
+| F07 | [#7](https://github.com/ahmedsaad64844/cyberrange-app/issues/7) | [#19](https://github.com/ahmedsaad64844/cyberrange-app/pull/19) |
+| F08 | [#8](https://github.com/ahmedsaad64844/cyberrange-app/issues/8) | [#20](https://github.com/ahmedsaad64844/cyberrange-app/pull/20) |
+| F09 | [#9](https://github.com/ahmedsaad64844/cyberrange-app/issues/9) | [#21](https://github.com/ahmedsaad64844/cyberrange-app/pull/21) |
+| F10 | [#10](https://github.com/ahmedsaad64844/cyberrange-app/issues/10) | [#22](https://github.com/ahmedsaad64844/cyberrange-app/pull/22) |
+| F11 | [#11](https://github.com/ahmedsaad64844/cyberrange-app/issues/11) | [#23](https://github.com/ahmedsaad64844/cyberrange-app/pull/23) |
+| F12 | [#12](https://github.com/ahmedsaad64844/cyberrange-app/issues/12) | [#24](https://github.com/ahmedsaad64844/cyberrange-app/pull/24) |
+
+Each fix PR has a discussion comment by the PR author. GitHub showed zero submitted reviews on these PRs. The team can add genuine, dated follow-up reviews and link them here if the TA expects independent review. The [docs/github](github/README.md) files contain the write-ups used for issues and PRs.
 
 ## Merge order and why
 
@@ -31,10 +42,7 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 ## CI
 
-`.github/workflows/tests.yml` runs the test suite on every push and pull request (Python 3.12, dependencies from `requirements.txt`).
+The current [workflow](../.github/workflows/tests.yml) runs `python -m pytest -q` on push and pull request with Python 3.12.
 
-The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest -q`, which puts the repository root on `sys.path`, so `main`, `v1.1-hardening` and every pull request run green (31 passed). `main` holds the fixed code, so a push to `main` runs the same full suite as every other branch and pull request.
-
-## Pushing later
-
-Create the private repository `cyberrange-app` on GitHub, add it as the `origin` remote of your clone, then push `main`, `v1.1-hardening` and the `fix/*` branches. To start from the bundle instead: `git clone cyberrange-app.bundle cyberrange-app`, then set the remote the same way.
+- The [verified push on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) reported 31 passing tests.
+- The [docs and CI pull request run](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47126883529) passed. The historical fix PR checks failed under the earlier workflow. The module invocation in the current workflow puts the repository root on the Python import path.
