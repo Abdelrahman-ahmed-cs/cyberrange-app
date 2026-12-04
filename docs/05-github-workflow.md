@@ -4,7 +4,7 @@ Nothing has been pushed. The repository name is `cyberrange-app` (private). Poin
 
 ## Branch model
 
-- `main`: the starter project, at the code of the first commit `06e5fdb`. The fixes went through pull requests and were collected on `v1.1-hardening`; `main` was then put back on the starter code in a single commit, so the vulnerable version stays reproducible.
+- `main`: the fixed application. The fixes went through the twelve pull requests (#13 to #24) and were collected on `v1.1-hardening`; `main` now holds that fixed code. The original vulnerable starter is the tag `starter-vulnerable` on the first commit `06e5fdb`, so the vulnerable version stays reproducible.
 - `fix/F01-login-sqli` to `fix/F12-secret-and-debug`: one branch per finding, each from `main`, each with one commit that holds the code fix, its test file and the shared `tests/conftest.py`. F09 has a second commit that adds one more test.
 - `v1.1-hardening`: all twelve fixes merged in order, then the docs, evidence, CI and README.
 
@@ -33,7 +33,7 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 `.github/workflows/tests.yml` runs the test suite on every push and pull request (Python 3.12, dependencies from `requirements.txt`).
 
-The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest`, which puts the repository root on `sys.path`, so `v1.1-hardening` and every pull request run green (31 passed). Pushes to `main` run the compile check only: `main` is the vulnerable starter and the suite is written for the fixed code, so the tests run on every other branch and on every pull request, and never on `main`.
+The starter workflow called `pytest -q` directly. Run that way the repository root is not on `sys.path`, so `tests/conftest.py` stops with `ModuleNotFoundError: No module named 'app'` before any test runs. That is why the checks on the twelve pull requests are red: those branches inherit the starter workflow. The workflow in this tree calls `python -m pytest -q`, which puts the repository root on `sys.path`, so `main`, `v1.1-hardening` and every pull request run green (31 passed). `main` holds the fixed code, so a push to `main` runs the same full suite as every other branch and pull request.
 
 ## Pushing later
 
