@@ -1,8 +1,8 @@
 # 02 Findings
 
-All twelve findings were found by reading the code, then reproduced by hand against the unmodified starter (branch `main`) and re-tested on `v1.1-hardening`. Line numbers are for `app.py` as given (before) and on `v1.1-hardening` (after). Scanner-style output was not used as evidence: `scripts/review_checks.py` only points at lines, and each hit was confirmed or rejected by reading the code (see `AGENT_CHALLENGE.md`).
+All twelve findings were found by reading the code, then reproduced by hand against the unmodified starter (tag `starter-vulnerable`, commit `06e5fdb`) and re-tested on the fixed code, which is now `main`. Line numbers are for `app.py` as given (before) and on `v1.1-hardening` (after). Scanner-style output was not used as evidence: `scripts/review_checks.py` only points at lines, and each hit was confirmed or rejected by reading the code (see `AGENT_CHALLENGE.md`).
 
-Replay all of them: `python scripts/demo_exploits.py http://127.0.0.1:PORT /path/to/app/dir`. Saved runs: `docs/evidence/exploits-on-main.txt` (all VULNERABLE) and `docs/evidence/exploits-on-v1.1-hardening.txt` (all SAFE).
+Replay all of them: `python scripts/demo_exploits.py http://127.0.0.1:PORT /path/to/app/dir`. Saved runs: `docs/evidence/exploits-on-main.txt` (all VULNERABLE) and `docs/evidence/exploits-on-v1.1-hardening.txt` (all SAFE). The files in `docs/evidence/` with `main` in the name were captured while `main` still held the starter, so they are the before evidence; the before screenshots come from that starter, and the after screenshots and the `v1.1-hardening` files come from the fixed code.
 
 ## Summary and priority order
 
@@ -31,7 +31,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F01: SQL injection in the login handler
 
 - **Affected route / function:** `POST /login, login()`
-- **Line (before, on main):** app.py:142-143
+- **Line (before, in the starter):** app.py:142-143
 - **Line (after, on v1.1-hardening):** app.py:178
 - **Attacker role:** Anonymous visitor
 - **Preconditions:** None. The login form is public.
@@ -40,13 +40,13 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Reproduction steps (local app only)**
 
-1. Start the app on main (python app.py).
+1. Start the app on the starter tag (python app.py).
 2. POST /login with identity = `nobody' UNION SELECT 1,'a','b','<scrypt hash of a password you choose>','admin' -- ` and password = the password you hashed.
 3. GET /dashboard. It returns 200 and the session belongs to user id 1 (admin).
 
 **Expected behaviour:** A crafted identifier is treated as text, matches no user and the login fails.
 
-**Actual behaviour on main:** The identifier is pasted into the SQL string, the injected UNION row supplies the attacker's own password hash, check_password_hash passes and a session for user 1 is created.
+**Actual behaviour in the starter:** The identifier is pasted into the SQL string, the injected UNION row supplies the attacker's own password hash, check_password_hash passes and a session for user 1 is created.
 
 **Impact:** Full authentication bypass for any account, including admin. No credentials needed.
 
@@ -71,7 +71,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F02: SQL injection in challenge search
 
 - **Affected route / function:** `GET /search?q=, search()`
-- **Line (before, on main):** app.py:258-259
+- **Line (before, in the starter):** app.py:258-259
 - **Line (after, on v1.1-hardening):** app.py:290-292
 - **Attacker role:** Any registered player
 - **Preconditions:** A normal account (self-registration is open).
@@ -86,7 +86,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** The search term is only ever matched against title and category.
 
-**Actual behaviour on main:** q is formatted into the SQL text, so a UNION query returns columns from other tables.
+**Actual behaviour in the starter:** q is formatted into the SQL text, so a UNION query returns columns from other tables.
 
 **Impact:** Disclosure of every password hash and email, which allows offline guessing and reveals the whole database.
 
@@ -112,7 +112,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F03: Players can change their own role (mass assignment)
 
 - **Affected route / function:** `POST /profile, profile()`
-- **Line (before, on main):** app.py:239-241, 244-245
+- **Line (before, in the starter):** app.py:239-241, 244-245
 - **Line (after, on v1.1-hardening):** app.py:274-276, 279
 - **Attacker role:** Any registered player
 - **Preconditions:** A normal account.
@@ -127,7 +127,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** A player cannot change role. Role is set only by an administrator.
 
-**Actual behaviour on main:** The handler writes any submitted role value into users.role, and the profile page even renders a role input.
+**Actual behaviour in the starter:** The handler writes any submitted role value into users.role, and the profile page even renders a role input.
 
 **Impact:** Vertical privilege escalation to admin or author: create and publish challenges, post announcements, upload files.
 
@@ -154,7 +154,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F04: Path traversal in the challenge file route
 
 - **Affected route / function:** `GET /challenge-file/<path:filename>, challenge_file()`
-- **Line (before, on main):** app.py:250-252
+- **Line (before, in the starter):** app.py:250-252
 - **Line (after, on v1.1-hardening):** app.py:283-285
 - **Attacker role:** Any registered player
 - **Preconditions:** A normal account.
@@ -169,7 +169,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** Only files inside instance/uploads can be downloaded.
 
-**Actual behaviour on main:** os.path.join(UPLOAD_FOLDER, filename) is used without checking where the result points, so ../ leaves the folder.
+**Actual behaviour in the starter:** os.path.join(UPLOAD_FOLDER, filename) is used without checking where the result points, so ../ leaves the folder.
 
 **Impact:** Reads the whole database (hashes, flags' hashes, submissions) and application files.
 
@@ -195,7 +195,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F05: Challenge API returns every column, including flag_hash
 
 - **Affected route / function:** `GET /api/challenge/<id>, api_challenge()`
-- **Line (before, on main):** app.py:306-308
+- **Line (before, in the starter):** app.py:306-308
 - **Line (after, on v1.1-hardening):** app.py:340-342
 - **Attacker role:** Any registered player
 - **Preconditions:** A normal account.
@@ -210,7 +210,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** The API returns only the fields a player may see.
 
-**Actual behaviour on main:** `SELECT *` then `jsonify(dict(row))` exposes internal columns.
+**Actual behaviour in the starter:** `SELECT *` then `jsonify(dict(row))` exposes internal columns.
 
 **Impact:** The flag hash can be attacked offline (flags here are short, guessable words), and internal state leaks.
 
@@ -236,7 +236,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F06: Team activity API open to any user and returns submitted flags
 
 - **Affected route / function:** `GET /api/team/<tid>/activity, api_team_activity()`
-- **Line (before, on main):** app.py:310-316
+- **Line (before, in the starter):** app.py:310-316
 - **Line (after, on v1.1-hardening):** app.py:346-353
 - **Attacker role:** Any registered player on another team
 - **Preconditions:** A normal account and a team id (ids are 1, 2, ...).
@@ -251,7 +251,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** Only members of a team see its activity, and raw flag text is never returned.
 
-**Actual behaviour on main:** No ownership check; submitted_flag is in the SELECT.
+**Actual behaviour in the starter:** No ownership check; submitted_flag is in the SELECT.
 
 **Impact:** Cheating: read the other team's correct flags. Privacy leak of team behaviour.
 
@@ -277,7 +277,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F07: Repeating a correct flag adds points every time
 
 - **Affected route / function:** `POST /submit/<challenge_id>, submit()`
-- **Line (before, on main):** app.py:202-205
+- **Line (before, in the starter):** app.py:202-205
 - **Line (after, on v1.1-hardening):** app.py:236-239 and schema line 53
 - **Attacker role:** Any registered player in a team
 - **Preconditions:** A team and one correct flag (or a team-mate who solved it).
@@ -291,7 +291,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** A team scores a challenge once. Repeats and parallel requests add nothing.
 
-**Actual behaviour on main:** Each correct submission inserts a new solves row.
+**Actual behaviour in the starter:** Each correct submission inserts a new solves row.
 
 **Impact:** Unlimited score inflation; the leaderboard cannot be trusted.
 
@@ -316,7 +316,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F08: Unpublished challenges are listed, readable and solvable
 
 - **Affected route / function:** `GET /competition/<cid>, /challenge/<id>, /search, /api/challenge/<id>, POST /submit/<id>`
-- **Line (before, on main):** app.py:174, 183, 194, 258, 306
+- **Line (before, in the starter):** app.py:174, 183, 194, 258, 306
 - **Line (after, on v1.1-hardening):** app.py:116-119, 200-215, 218, 292, 340
 - **Attacker role:** Any registered player
 - **Preconditions:** A normal account.
@@ -331,7 +331,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** Only published challenges are visible to players. Admin and author still see drafts.
 
-**Actual behaviour on main:** No route checks is_published.
+**Actual behaviour in the starter:** No route checks is_published.
 
 **Impact:** Unreleased content leaks and drafts can be solved before the organisers are ready.
 
@@ -358,7 +358,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F09: Unescaped output: stored XSS and server-side template injection
 
 - **Affected route / function:** `page(); GET /dashboard, /competition/<id>, /challenge/<id>, /leaderboard/<id>, /team/<id>, /search, /manage`
-- **Line (before, on main):** app.py:28-29, 164-166, 175-177, 186, 216, 224, 260, 267
+- **Line (before, in the starter):** app.py:28-29, 164-166, 175-177, 186, 216, 224, 260, 267
 - **Line (after, on v1.1-hardening):** app.py:33-36, 199-201, plus the Markup calls in each route
 - **Attacker role:** Any registered player (search term); author or admin (announcements, challenge text)
 - **Preconditions:** A normal account for the reflected case; author role for stored content.
@@ -373,7 +373,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** User text is shown as text. Nothing a user types is run as HTML or as a template.
 
-**Actual behaviour on main:** Pages are built with f-strings and then run through render_template_string again, and descriptions use `|safe`.
+**Actual behaviour in the starter:** Pages are built with f-strings and then run through render_template_string again, and descriptions use `|safe`.
 
 **Impact:** Template injection reaches Flask config (the signing key, see F12) and can lead to code execution; stored XSS runs in other users' browsers.
 
@@ -398,7 +398,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F10: Upload file name is trusted (arbitrary file write)
 
 - **Affected route / function:** `POST /manage/new, new_challenge()`
-- **Line (before, on main):** app.py:276-277
+- **Line (before, in the starter):** app.py:276-277
 - **Line (after, on v1.1-hardening):** app.py:308-311
 - **Attacker role:** Author (or a player who got the role through F03)
 - **Preconditions:** Author or admin role.
@@ -412,7 +412,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** Uploads always land inside instance/uploads under a safe name.
 
-**Actual behaviour on main:** `f.filename` goes straight into os.path.join and f.save.
+**Actual behaviour in the starter:** `f.filename` goes straight into os.path.join and f.save.
 
 **Impact:** Writes or overwrites files outside the upload folder, for example the database or app.py.
 
@@ -439,7 +439,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F11: No CSRF protection on state-changing requests
 
 - **Affected route / function:** `Every POST route: /login, /register, /submit/<id>, /team/join, /profile, /manage/new, /manage/announcement`
-- **Line (before, on main):** app.py:116, 136, 191, 226, 235, 270, 290 (no token anywhere)
+- **Line (before, in the starter):** app.py:116, 136, 191, 226, 235, 270, 290 (no token anywhere)
 - **Line (after, on v1.1-hardening):** app.py:125-147
 - **Attacker role:** Any web page the victim visits while signed in
 - **Preconditions:** Victim is signed in; attacker can make the victim's browser send a POST.
@@ -454,7 +454,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** A POST without the session's token is refused (400).
 
-**Actual behaviour on main:** The server accepts any POST carrying the session cookie.
+**Actual behaviour in the starter:** The server accepts any POST carrying the session cookie.
 
 **Impact:** An attacker's page can change a victim's email, submit flags as the victim, or, for an author, publish content.
 
@@ -480,7 +480,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 ## F12: Hard-coded session secret and debug mode on
 
 - **Affected route / function:** `app configuration (app.py) and app.run()`
-- **Line (before, on main):** app.py:7, 320
+- **Line (before, in the starter):** app.py:7, 320
 - **Line (after, on v1.1-hardening):** app.py:9-11, 356
 - **Attacker role:** Anyone who has read the source (the repo is public in a class setting)
 - **Preconditions:** Source access. No account.
@@ -494,7 +494,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 **Expected behaviour:** The key is secret and unique per deployment; debug mode is off by default.
 
-**Actual behaviour on main:** The key is a published default and app.run(debug=True) enables the Werkzeug debugger.
+**Actual behaviour in the starter:** The key is a published default and app.run(debug=True) enables the Werkzeug debugger.
 
 **Impact:** Forge a session for any user id without a password. The debugger allows code execution if the port is ever exposed.
 
