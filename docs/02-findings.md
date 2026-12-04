@@ -60,6 +60,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F01` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F01` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F01-BEFORE.jpeg) `docs/evidence/F01-BEFORE.jpeg`, [after](evidence/F01-After.jpeg) `docs/evidence/F01-After.jpeg`
 
 **Regression test:** tests/test_F01_login_sqli.py::test_crafted_identifier_does_not_log_in (plus a positive test that username and email logins still work)
 
@@ -99,6 +100,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F02` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F02` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F02-Before.jpeg) `docs/evidence/F02-Before.jpeg`, [after](evidence/F02-After.jpeg) `docs/evidence/F02-After.jpeg`
 - Screenshot after the fix: `docs/evidence/after-03-search-no-password-data.png`
 
 **Regression test:** tests/test_F02_search_sqli.py::test_search_returns_no_password_data
@@ -139,6 +141,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F03` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F03` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F03-Before.jpeg) `docs/evidence/F03-Before.jpeg`, [after](evidence/F03-AFTER.jpeg) `docs/evidence/F03-AFTER.jpeg`
 - Screenshot after the fix: `docs/evidence/after-02-profile-no-role-control.png`
 - Screenshot after the fix: `docs/evidence/after-01-admin-area-refused-for-player.png` (a player is refused on /manage)
 
@@ -221,6 +224,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F05` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F05` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F05-BEFORE.jpeg) `docs/evidence/F05-BEFORE.jpeg`, [after](evidence/F05-AFTER.jpeg) `docs/evidence/F05-AFTER.jpeg`
 - Screenshot after the fix: `docs/evidence/after-04-api-challenge-no-flag-hash.png`
 
 **Regression test:** tests/test_F05_api_challenge_fields.py::test_challenge_api_omits_flag_hash
@@ -261,6 +265,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F06` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F06` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F06-BEFORE.jpeg) `docs/evidence/F06-BEFORE.jpeg`, [after](evidence/F06-AFTER.jpeg) `docs/evidence/F06-AFTER.jpeg`
 - Screenshot after the fix: `docs/evidence/after-05-api-team-activity-outsider-refused.png`
 
 **Regression test:** tests/test_F06_team_activity.py (outsider gets 403; member response has no submitted_flag or flag text)
@@ -300,6 +305,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F07` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F07` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F07-BEFORE.jpeg) `docs/evidence/F07-BEFORE.jpeg`, [after](evidence/F07-AFTER.jpeg) `docs/evidence/F07-AFTER.jpeg`
 
 **Regression test:** tests/test_F07_replay_score.py::test_repeating_correct_flag_does_not_add_points (plus first solve still scores)
 
@@ -381,6 +387,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F09` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F09` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F09-BEFORE.jpeg) `docs/evidence/F09-BEFORE.jpeg`, [after](evidence/F09-AFTER.jpeg) `docs/evidence/F09-AFTER.jpeg`
 
 **Regression test:** tests/test_F09_output_escaping.py (announcement, challenge description, search term as script, search term as template)
 
@@ -501,6 +508,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 
 - Before: `docs/evidence/exploits-on-main.txt`, line `F12` (VULNERABLE). Test run: `docs/evidence/pytest-main.txt`.
 - After: `docs/evidence/exploits-on-v1.1-hardening.txt`, line `F12` (SAFE). Test run: `docs/evidence/pytest-v1.1-hardening.txt`.
+- Screenshots (browser state, before and after): [before](evidence/F12-BEFORE.jpeg) `docs/evidence/F12-BEFORE.jpeg`, [after](evidence/F12-AFTER.jpeg) `docs/evidence/F12-AFTER.jpeg`
 
 **Regression test:** tests/test_F12_secret_and_debug.py (forged cookie rejected, key differs from default, cookie flags, no debug=True in source)
 
