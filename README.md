@@ -1,6 +1,6 @@
-# CyberRange: original vulnerable starter (main)
+# CyberRange: hardened build (main)
 
-A small Flask and SQLite platform for running CTF competitions: players register, join teams, solve challenges and see a leaderboard; authors publish challenges and files; administrators manage the competition. This branch (main) holds the original vulnerable starter code. The fixes are not on main. They live in the 12 fix branches and in `v1.1-hardening`, and each one has a pull request. The review found twelve weaknesses, and the fixes come with regression tests, CI, and documentation.
+A small Flask and SQLite platform for running CTF competitions: players register, join teams, solve challenges and see a leaderboard; authors publish challenges and files; administrators manage the competition. This branch (main) holds the fixed application: the twelve weaknesses found in the supplied starter are fixed, with regression tests, CI, and documentation. The original vulnerable starter is kept as the tag `starter-vulnerable` (commit `06e5fdb`). The twelve fixes remain on the `fix/F01-...` to `fix/F12-...` branches and on `v1.1-hardening`, with pull requests #13 to #25.
 
 **Run locally only.** Use localhost or an isolated VM.
 
@@ -34,7 +34,7 @@ Configuration: set `SECRET_KEY` in the environment. If it is not set, a random k
 python -m pytest -v
 ```
 
-31 tests, one file per weakness (`tests/test_F01_...` to `tests/test_F12_...`) plus the starter smoke test. `tests/conftest.py` gives every test its own database and upload folder. The same suite fails on `main` and passes on `v1.1-hardening`:
+31 tests, one file per weakness (`tests/test_F01_...` to `tests/test_F12_...`) plus the starter smoke test. `tests/conftest.py` gives every test its own database and upload folder. The suite passes on `main` and on `v1.1-hardening`. The saved runs below were captured while `main` still held the starter, so the first one is the failing run against it:
 
 - `docs/evidence/pytest-main.txt`
 - `docs/evidence/pytest-v1.1-hardening.txt`
@@ -43,7 +43,7 @@ python -m pytest -v
 
 | Path | Content |
 |---|---|
-| `app.py` | The application (original vulnerable starter on main) |
+| `app.py` | The application (fixed; the vulnerable starter is the tag `starter-vulnerable`) |
 | `tests/` | Regression suite |
 | `.github/workflows/tests.yml` | Runs pytest on every push and pull request |
 | `docs/01-threat-model.md` | Threat model with the Level 1 DFD (`docs/diagrams/`) |
@@ -80,7 +80,8 @@ Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplie
 
 ## Branches and merge order
 
-- `main`: the starter exactly as supplied (first commit).
+- `main`: the fixed application.
+- `starter-vulnerable`: tag on the first commit `06e5fdb`, the starter exactly as supplied.
 - `fix/F01-...` to `fix/F12-...`: one fix each, from `main`, with its test.
 - `v1.1-hardening`: the fixes merged in the order F01 to F12, then CI, docs, evidence and this README.
 
