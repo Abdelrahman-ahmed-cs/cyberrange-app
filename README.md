@@ -51,7 +51,7 @@ python -m pytest -v
 | `docs/03-microsoft-tmt.md` | Threat Modeling Tool content and decisions (the reviewed `.tm7` and its exported report are in `docs/diagrams/`) |
 | `docs/04-validation-guide.md` | How to reproduce and verify |
 | `docs/05-github-workflow.md` | Branches, issues, pull requests, merge order |
-| `docs/06-team-roles.md` | Roles (names left blank) |
+| `docs/06-team-roles.md` | Roles and who owns each |
 | `docs/07-agent-challenge-status.md` | Status of the agent challenge file |
 | `docs/github/` | Issue and pull request text and a review comment for each fix |
 | `docs/evidence/` | pytest runs, exploit replays, review-check output, screenshots |
