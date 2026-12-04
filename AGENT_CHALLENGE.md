@@ -18,7 +18,7 @@ python scripts/review_checks.py app.py
 
 Output on the starter: `docs/evidence/review-checks-main.txt` (38 leads). Output on the hardened code: `docs/evidence/review-checks-v1.1-hardening.txt` (14 leads).
 
-## Part 3. Triage of the leads on main
+## Part 3. Triage of the leads on the starter
 
 | Leads (app.py line, rule) | Decision | Finding / reason |
 |---|---|---|
@@ -56,7 +56,7 @@ Found by reading the code, then reproduced:
 - `is_published`, flag text and file-name leads: the queries go through `pub_filter()`, the activity query no longer selects flag text and `secure_filename` is applied.
 - `R14` on `/`, `/register`, `/login`, `/logout`: public by design.
 
-The test suite (`tests/`) covers every confirmed finding. See `docs/evidence/pytest-main.txt` (failures) and `docs/evidence/pytest-v1.1-hardening.txt` (all pass).
+The test suite (`tests/`) covers every confirmed finding. See `docs/evidence/pytest-main.txt` (the failing run on the starter) and `docs/evidence/pytest-v1.1-hardening.txt` (all pass).
 
 ## Part 6. What we would still improve
 
