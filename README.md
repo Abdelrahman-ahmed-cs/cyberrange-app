@@ -1,6 +1,6 @@
-# CyberRange: hardened build (v1.1-hardening)
+# CyberRange: original vulnerable starter (main)
 
-A small Flask and SQLite platform for running CTF competitions: players register, join teams, solve challenges and see a leaderboard; authors publish challenges and files; administrators manage the competition. This branch is the product security review of the supplied vulnerable starter: twelve weaknesses fixed, regression tests, CI, and documentation.
+A small Flask and SQLite platform for running CTF competitions: players register, join teams, solve challenges and see a leaderboard; authors publish challenges and files; administrators manage the competition. This branch (main) holds the original vulnerable starter code. The fixes are not on main. They live in the 12 fix branches and in `v1.1-hardening`, and each one has a pull request. The review found twelve weaknesses, and the fixes come with regression tests, CI, and documentation.
 
 **Run locally only.** Use localhost or an isolated VM.
 
@@ -43,7 +43,7 @@ python -m pytest -v
 
 | Path | Content |
 |---|---|
-| `app.py` | The application (hardened on this branch) |
+| `app.py` | The application (original vulnerable starter on main) |
 | `tests/` | Regression suite |
 | `.github/workflows/tests.yml` | Runs pytest on every push and pull request |
 | `docs/01-threat-model.md` | Threat model with the Level 1 DFD (`docs/diagrams/`) |
