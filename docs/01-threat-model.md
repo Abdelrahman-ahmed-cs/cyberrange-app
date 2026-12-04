@@ -1,6 +1,6 @@
 # 01 Threat model
 
-System: CyberRange, a Flask and SQLite platform where players register, join teams, solve challenges and see a leaderboard. Authors publish challenges and files. Administrators run the competition. Scope is the code in `app.py` as supplied (`main`).
+System: CyberRange, a Flask and SQLite platform where players register, join teams, solve challenges and see a leaderboard. Authors publish challenges and files. Administrators run the competition. Scope is the code in `app.py` as supplied in the original starter (tag `starter-vulnerable`, commit `06e5fdb`).
 
 ## Level 1 data flow diagram
 
