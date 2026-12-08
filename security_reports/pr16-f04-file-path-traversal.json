@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "tool": {
+    "name": "security_agent",
+    "version": "1.0.0"
+  },
+  "generated_at": "2026-12-08T13:25:56Z",
+  "target": {
+    "mode": "explicit",
+    "base": "HEAD~1",
+    "head": "HEAD",
+    "merge_base": "HEAD~1",
+    "pr_number": 0,
+    "pr_title": "",
+    "pr_url": "",
+    "files": [
+      {
+        "path": "app.py",
+        "status": "modified",
+        "added_lines": 3,
+        "reviewable": true,
+        "skip_reason": ""
+      }
+    ],
+    "warnings": []
+  },
+  "summary": {
+    "files_changed": 1,
+    "files_reviewed": 1,
+    "files_skipped": 0,
+    "raw_scanner_findings": 0,
+    "findings_total": 0,
+    "findings_open": 0,
+    "findings_suppressed": 0,
+    "actionable": 0,
+    "likely_false_positives": 0,
+    "needs_review": 0,
+    "by_severity": {
+      "Critical": 0,
+      "High": 0,
+      "Medium": 0,
+      "Low": 0,
+      "Informational": 0
+    },
+    "scanners_ok": 2,
+    "scanners_failed": 0
+  },
+  "scanners": [
+    {
+      "name": "bandit",
+      "status": "ok",
+      "version": "1.9.4",
+      "command": "/home/sandbox/.local/bin/bandit -f json -q -r app.py",
+      "duration_s": 0.2,
+      "findings": 0,
+      "error": "",
+      "notes": [
+        "3 bandit findings were outside the changed lines and were not reported"
+      ],
+      "not_scanned": []
+    },
+    {
+      "name": "semgrep",
+      "status": "ok",
+      "version": "1.188.0",
+      "command": "/home/sandbox/.local/bin/semgrep --json --quiet --metrics=off --disable-version-check --timeout 120 --max-target-bytes 2000000 --config /downloads/work/repo/security_agent/rules/semgrep-cyberrange.yml --config p/python app.py",
+      "duration_s": 4.4,
+      "findings": 0,
+      "error": "",
+      "notes": [
+        "14 semgrep findings were outside the changed lines and were not reported"
+      ],
+      "not_scanned": []
+    },
+    {
+      "name": "pip-audit",
+      "status": "skipped",
+      "version": "",
+      "command": "",
+      "duration_s": 0.0,
+      "findings": 0,
+      "error": "",
+      "notes": [
+        "no dependency manifest changed, so pip-audit was not needed"
+      ],
+      "not_scanned": []
+    }
+  ],
+  "findings": [],
+  "false_positive_candidates": [],
+  "limitations": [
+    "The agent reads only the files and lines the change touches; a weakness on an unchanged line of the same file is out of scope by design.",
+    "Scanner coverage is bounded by the rules the tools carry. A clean report means these scanners found nothing on the changed lines, not that the change is safe.",
+    "Contextual validation is pattern based: it looks for request data, route decorators and known controls in the enclosing block. A verdict of likely false positive is a proposal for a reviewer, never a decision.",
+    "pip-audit reports advisories without a severity, so those findings start at Medium until a reviewer checks the advisory.",
+    "The agent does not edit, commit, merge or resolve anything. Every finding stays open until a human reviewer records a decision."
+  ],
+  "human_review_required": true
+}
