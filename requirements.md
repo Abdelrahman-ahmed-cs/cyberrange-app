@@ -23,4 +23,3 @@ The TA asks for an ID, title, affected route or function, reproduction steps, ex
 
 The `/team/join` endpoint exists, but the app templates provide no join form or navigation to it. The seeded “Hidden in Plain Sight” challenge tells players to download a file, but its database row has no attachment filename. Link the existing team-join flow from the UI and attach the demo file before presenting these features. The leaderboard also ignores its competition ID and totals scores globally, which matters when adding a second competition.
 
-
