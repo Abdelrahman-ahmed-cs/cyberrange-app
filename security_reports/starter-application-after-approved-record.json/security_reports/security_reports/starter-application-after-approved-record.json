@@ -1,0 +1,2271 @@
+{
+  "schema_version": "1.0",
+  "tool": {
+    "name": "security_agent",
+    "version": "1.0.0"
+  },
+  "generated_at": "2026-12-08T14:24:57Z",
+  "target": {
+    "mode": "explicit",
+    "base": "HEAD~1",
+    "head": "HEAD",
+    "merge_base": "HEAD~1",
+    "pr_number": 0,
+    "pr_title": "",
+    "pr_url": "",
+    "files": [
+      {
+        "path": "app.py",
+        "status": "added",
+        "added_lines": 321,
+        "reviewable": true,
+        "skip_reason": ""
+      },
+      {
+        "path": "requirements.txt",
+        "status": "added",
+        "added_lines": 4,
+        "reviewable": true,
+        "skip_reason": ""
+      },
+      {
+        "path": "tests/conftest.py",
+        "status": "added",
+        "added_lines": 63,
+        "reviewable": true,
+        "skip_reason": ""
+      }
+    ],
+    "warnings": []
+  },
+  "summary": {
+    "files_changed": 3,
+    "files_reviewed": 3,
+    "files_skipped": 0,
+    "raw_scanner_findings": 31,
+    "findings_total": 16,
+    "findings_open": 15,
+    "findings_suppressed": 1,
+    "actionable": 10,
+    "likely_false_positives": 0,
+    "needs_review": 5,
+    "by_severity": {
+      "Critical": 2,
+      "High": 2,
+      "Medium": 11,
+      "Low": 0,
+      "Informational": 0
+    },
+    "scanners_ok": 3,
+    "scanners_failed": 0
+  },
+  "scanners": [
+    {
+      "name": "bandit",
+      "status": "ok",
+      "version": "1.9.4",
+      "command": "/home/sandbox/.local/bin/bandit -f json -q -r app.py tests/conftest.py",
+      "duration_s": 0.1,
+      "findings": 4,
+      "error": "",
+      "notes": [],
+      "not_scanned": []
+    },
+    {
+      "name": "semgrep",
+      "status": "ok",
+      "version": "1.188.0",
+      "command": "/home/sandbox/.local/bin/semgrep --json --quiet --metrics=off --disable-version-check --timeout 120 --max-target-bytes 2000000 --config /downloads/work/repo/security_agent/rules/semgrep-cyberrange.yml --config p/python app.py tests/conftest.py",
+      "duration_s": 4.6,
+      "findings": 14,
+      "error": "",
+      "notes": [],
+      "not_scanned": []
+    },
+    {
+      "name": "pip-audit",
+      "status": "ok",
+      "version": "2.10.1",
+      "command": "/home/sandbox/.local/bin/pip-audit -r requirements.txt -f json --progress-spinner off",
+      "duration_s": 4.2,
+      "findings": 13,
+      "error": "",
+      "notes": [
+        "pip-audit does not report severity; findings start at Medium until reviewed"
+      ],
+      "not_scanned": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "SEC-001",
+      "title": "SQL injection in login()",
+      "path": "app.py",
+      "start_line": 142,
+      "end_line": 143,
+      "severity": "Critical",
+      "confidence": "High",
+      "cwes": [
+        "CWE-704",
+        "CWE-89"
+      ],
+      "category": "sql-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "attacker-supplied SQL changes the query the server runs"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the same injection reads rows the caller may not see"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "a crafted statement can authenticate as another user"
+        }
+      ],
+      "evidence": "  142 |         sql = \"SELECT * FROM users WHERE username = '%s' OR email = '%s'\" % (identity, identity)\n  143 |         user=db().execute(sql).fetchone()\n\nReported by:\n- bandit B608: Possible SQL injection vector through string-based query construction.\n- semgrep cyberrange.sql-string-format: SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead.\n- semgrep python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries.",
+      "explanation": "The value comes from request data (request.form, session[). The enclosing function is a request handler, so a caller reaches it. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "An attacker who controls the value can rewrite the query: read other rows, log in as another account, or change stored data.",
+      "remediation": "Pass values as bound parameters (a placeholder in the statement plus a tuple of values) instead of building the statement with string formatting.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "bandit",
+          "rule_id": "B608",
+          "message": "Possible SQL injection vector through string-based query construction."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.sql-string-format",
+          "message": "SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.tainted-sql-string.tainted-sql-string",
+          "message": "Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.form, session[)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.form",
+            "session["
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "login",
+        "excerpt": "  134 |       <button>Create account</button></form>\"\"\")\n  135 | \n  136 | @app.route(\"/login\", methods=[\"GET\",\"POST\"])\n  137 | def login():\n  138 |     if request.method==\"POST\":\n  139 |         identity=request.form.get(\"identity\",\"\").strip()\n  140 |         password=request.form.get(\"password\",\"\")\n  141 |         # Search by username or email.\n  142 |         sql = \"SELECT * FROM users WHERE username = '%s' OR email = '%s'\" % (identity, identity)\n  143 |         user=db().execute(sql).fetchone()\n  144 |         if user and check_password_hash(user[\"password_hash\"],password):\n  145 |             session[\"user_id\"]=user[\"id\"]; session[\"role\"]=user[\"role\"]\n  146 |             return redirect(\"/dashboard\")\n  147 |         flash(\"Invalid credentials.\")\n  148 |     return page(\"\"\"<h1>Sign in to CyberRange</h1><form method=post>\n  149 |       <label>Username or email</label><input name=identity>\n  150 |       <label>Password</label><input name=password type=password><button>Sign in</button></form>\n  151 |       <p>Demo: admin / AdminPass!2026 \u00b7 maya / MayaPass!2026 \u00b7 omar / OmarPass!2026 \u00b7 sara / SaraPass!2026</p>"
+      },
+      "fingerprint": "cff1b770d259b90a",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-002",
+      "title": "SQL injection in search()",
+      "path": "app.py",
+      "start_line": 257,
+      "end_line": 259,
+      "severity": "Critical",
+      "confidence": "High",
+      "cwes": [
+        "CWE-704",
+        "CWE-89"
+      ],
+      "category": "sql-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "attacker-supplied SQL changes the query the server runs"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the same injection reads rows the caller may not see"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "a crafted statement can authenticate as another user"
+        }
+      ],
+      "evidence": "  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n\nReported by:\n- semgrep python.django.security.injection.sql.sql-injection-using-db-cursor-execute.sql-injection-db-cursor-execute: User-controlled data from a request is passed to 'execute()'. This could lead to a SQL injection and therefore protected information could be leaked. Instead, use django's QuerySets, which are built with query parameterization and therefore not vulnerable to sql injection. For example, you could use `Entry.objects.filter(date=2006)`.\n- bandit B608: Possible SQL injection vector through string-based query construction.\n- semgrep cyberrange.sql-string-format: SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead.\n- semgrep python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries.",
+      "explanation": "The value comes from request data (request.args). The enclosing function is a request handler, so a caller reaches it. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "An attacker who controls the value can rewrite the query: read other rows, log in as another account, or change stored data.",
+      "remediation": "Pass values as bound parameters (a placeholder in the statement plus a tuple of values) instead of building the statement with string formatting.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.django.security.injection.sql.sql-injection-using-db-cursor-execute.sql-injection-db-cursor-execute",
+          "message": "User-controlled data from a request is passed to 'execute()'. This could lead to a SQL injection and therefore protected information could be leaked. Instead, use django's QuerySets, which are built with query parameterization and therefore not vulnerable to sql injection. For example, you could use `Entry.objects.filter(date=2006)`."
+        },
+        {
+          "scanner": "bandit",
+          "rule_id": "B608",
+          "message": "Possible SQL injection vector through string-based query construction."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.sql-string-format",
+          "message": "SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.tainted-sql-string.tainted-sql-string",
+          "message": "Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.args)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.args"
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "search",
+        "excerpt": "  249 | def challenge_file(filename):\n  250 |     path=os.path.join(app.config[\"UPLOAD_FOLDER\"],filename)\n  251 |     if not os.path.exists(path): abort(404)\n  252 |     return send_file(path,as_attachment=True)\n  253 | \n  254 | @app.route(\"/search\")\n  255 | @login_required\n  256 | def search():\n  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n  262 | \n  263 | @app.route(\"/manage\")\n  264 | @role_required(\"admin\",\"author\")\n  265 | def manage():\n  266 |     rows=db().execute(\"SELECT * FROM challenges\").fetchall()\n  267 |     return page(\"<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>\"+"
+      },
+      "fingerprint": "562acc7e459570c2",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-003",
+      "title": "Server-side template injection in page()",
+      "path": "app.py",
+      "start_line": 29,
+      "end_line": 29,
+      "severity": "High",
+      "confidence": "High",
+      "cwes": [
+        "CWE-94"
+      ],
+      "category": "template-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "supplied text is executed as code or template source"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "executed code runs with the server's privileges"
+        }
+      ],
+      "evidence": "   29 |     return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))\n\nReported by:\n- semgrep cyberrange.template-from-request: Template source is built from a request value, which allows server-side template injection.",
+      "explanation": "The value is used in page(), and no request data reaches it in that block.",
+      "impact": "Supplied text is rendered as template source, so the attacker can read server objects or run code in the server process.",
+      "remediation": "Render fixed template files with data passed as variables; never build template source from request values.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.template-from-request",
+          "message": "Template source is built from a request value, which allows server-side template injection."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in page(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "page",
+        "excerpt": "   21 | </style></head><body>\n   22 | <nav><a href=\"/dashboard\">CyberRange</a><a href=\"/profile\">Profile</a><a href=\"/logout\">Logout</a></nav>\n   23 | {% for m in get_flashed_messages() %}<div class=\"flash\">{{m}}</div>{% endfor %}\n   24 | {{ body|safe }}\n   25 | </body></html>\n   26 | \"\"\"\n   27 | \n   28 | def page(body, **kwargs):\n   29 |     return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))\n   30 | \n   31 | SCHEMA = \"\"\"\n   32 | CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,\n   33 |  password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');\n   34 | CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY, name TEXT UNIQUE, captain_id INTEGER,\n   35 |  invite_code TEXT);\n   36 | CREATE TABLE IF NOT EXISTS members(team_id INTEGER, user_id INTEGER, member_role TEXT DEFAULT 'member',\n   37 |  PRIMARY KEY(team_id,user_id));"
+      },
+      "fingerprint": "6167108279a216e1",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-004",
+      "title": "Cross-site scripting in search()",
+      "path": "app.py",
+      "start_line": 260,
+      "end_line": 261,
+      "severity": "High",
+      "confidence": "High",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n\nReported by:\n- semgrep python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`django.shortcuts.render`) which will safely render HTML instead.\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value comes from request data (request.args). The enclosing function is a request handler, so a caller reaches it.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.django.security.injection.raw-html-format.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`django.shortcuts.render`) which will safely render HTML instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.args)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.args"
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "search",
+        "excerpt": "  252 |     return send_file(path,as_attachment=True)\n  253 | \n  254 | @app.route(\"/search\")\n  255 | @login_required\n  256 | def search():\n  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n  262 | \n  263 | @app.route(\"/manage\")\n  264 | @role_required(\"admin\",\"author\")\n  265 | def manage():\n  266 |     rows=db().execute(\"SELECT * FROM challenges\").fetchall()\n  267 |     return page(\"<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>\"+\n  268 |                 \"\".join(f\"<li>{r['title']} \u00b7 {r['points']} points</li>\" for r in rows)+\"</ul>\")\n  269 | "
+      },
+      "fingerprint": "6c022082961d43a5",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-005",
+      "title": "Hardcoded secret in app.py",
+      "path": "app.py",
+      "start_line": 7,
+      "end_line": 7,
+      "severity": "Medium",
+      "confidence": "High",
+      "cwes": [
+        "CWE-798"
+      ],
+      "category": "hardcoded-secret",
+      "stride": [
+        {
+          "letter": "S",
+          "name": "Spoofing",
+          "reason": "a shared known secret lets anyone sign as the application"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the same secret signs sessions and forges roles"
+        }
+      ],
+      "evidence": "    7 | app.config[\"SECRET_KEY\"] = os.environ.get(\"SECRET_KEY\", \"cyberrange-dev-secret-change-me\")\n\nReported by:\n- semgrep cyberrange.secret-default-in-source: A secret key falls back to a value written in the source. Anyone with the code can sign sessions with it.",
+      "explanation": "The environment can override the value, but a working default is still in the source.",
+      "impact": "Anyone with the source can sign sessions or cookies with the same key and impersonate users, including administrators.",
+      "remediation": "Read the key from the environment or a secret store and fail closed when it is missing, so no working default ships in the source.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.secret-default-in-source",
+          "message": "A secret key falls back to a value written in the source. Anyone with the code can sign sessions with it."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the environment can override the value, but a working default is still in the source"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [
+            "an environment variable"
+          ],
+          "sanitiser_on_line": [
+            "an environment variable"
+          ],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": true
+        },
+        "function": "",
+        "excerpt": "    1 | import os, sqlite3\n    2 | from functools import wraps\n    3 | from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app\n    4 | from werkzeug.security import generate_password_hash, check_password_hash\n    5 | \n    6 | app = Flask(__name__)\n    7 | app.config[\"SECRET_KEY\"] = os.environ.get(\"SECRET_KEY\", \"cyberrange-dev-secret-change-me\")\n    8 | app.config[\"DATABASE\"] = os.path.join(app.root_path, \"instance\", \"cyberrange.sqlite\")\n    9 | app.config[\"UPLOAD_FOLDER\"] = os.path.join(app.root_path, \"instance\", \"uploads\")\n   10 | os.makedirs(app.config[\"UPLOAD_FOLDER\"], exist_ok=True)\n   11 | \n   12 | LAYOUT = \"\"\"\n   13 | <!doctype html><html><head><title>CyberRange CTF</title>\n   14 | <style>\n   15 | body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}"
+      },
+      "fingerprint": "68f305e1ae6e0eaf",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-006",
+      "title": "Cross-site scripting in competition()",
+      "path": "app.py",
+      "start_line": 175,
+      "end_line": 177,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  175 |     body=f\"<h1>{comp['name']}</h1><p>{comp['description']}</p>\"\n  176 |     for c in rows:\n  177 |         body+=f\"<div class=card><h3>{c['title']}</h3><p>{c['category']} \u00b7 {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>\"\n\nReported by:\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value is used in competition(), and no request data reaches it in that block.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in competition(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "competition",
+        "excerpt": "  167 |     return page(body)\n  168 | \n  169 | @app.route(\"/competition/<int:cid>\")\n  170 | @login_required\n  171 | def competition(cid):\n  172 |     comp=db().execute(\"SELECT * FROM competitions WHERE id=?\",(cid,)).fetchone()\n  173 |     if not comp: abort(404)\n  174 |     rows=db().execute(\"SELECT * FROM challenges WHERE competition_id=?\",(cid,)).fetchall()\n  175 |     body=f\"<h1>{comp['name']}</h1><p>{comp['description']}</p>\"\n  176 |     for c in rows:\n  177 |         body+=f\"<div class=card><h3>{c['title']}</h3><p>{c['category']} \u00b7 {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>\"\n  178 |     return page(body)\n  179 | \n  180 | @app.route(\"/challenge/<int:challenge_id>\")\n  181 | @login_required\n  182 | def challenge(challenge_id):\n  183 |     c=db().execute(\"SELECT * FROM challenges WHERE id=?\",(challenge_id,)).fetchone()\n  184 |     if not c: abort(404)\n  185 |     return page(\"\"\"<h1>{{c.title}}</h1><p>{{c.category}} \u00b7 {{c.points}} points</p>"
+      },
+      "fingerprint": "a59f15be3e09ef2e",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-007",
+      "title": "Cross-site scripting in team_detail()",
+      "path": "app.py",
+      "start_line": 224,
+      "end_line": 224,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  224 |     return page(\"<h1>Team: \"+t[\"name\"]+\"</h1><ul>\"+\"\".join(f\"<li>{m['username']} \u2014 {m['member_role']}</li>\" for m in members)+\"</ul><a href=/api/team/\"+str(team_id)+\"/activity>Activity API</a>\")\n\nReported by:\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value is used in team_detail(), and no request data reaches it in that block.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in team_detail(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "team_detail",
+        "excerpt": "  216 |                 \"\".join(f\"<tr><td>{r['name']}</td><td>{r['score']}</td></tr>\" for r in rows)+\"</table>\")\n  217 | \n  218 | @app.route(\"/team/<int:team_id>\")\n  219 | @login_required\n  220 | def team_detail(team_id):\n  221 |     t=db().execute(\"SELECT * FROM teams WHERE id=?\",(team_id,)).fetchone()\n  222 |     if not t: abort(404)\n  223 |     members=db().execute(\"SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?\",(team_id,)).fetchall()\n  224 |     return page(\"<h1>Team: \"+t[\"name\"]+\"</h1><ul>\"+\"\".join(f\"<li>{m['username']} \u2014 {m['member_role']}</li>\" for m in members)+\"</ul><a href=/api/team/\"+str(team_id)+\"/activity>Activity API</a>\")\n  225 | \n  226 | @app.route(\"/team/join\",methods=[\"POST\"])\n  227 | @login_required\n  228 | def join_team():\n  229 |     team_id=request.form.get(\"team_id\",type=int); code=request.form.get(\"invite_code\",\"\")\n  230 |     t=db().execute(\"SELECT * FROM teams WHERE id=?\",(team_id,)).fetchone()\n  231 |     if not t or t[\"invite_code\"]!=code: flash(\"Invalid invite.\"); return redirect(\"/dashboard\")\n  232 |     db().execute(\"INSERT OR IGNORE INTO members(team_id,user_id) VALUES(?,?)\",(team_id,session[\"user_id\"]))"
+      },
+      "fingerprint": "acbc65097aed29c1",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-008",
+      "title": "Debug mode reachable in app.py",
+      "path": "app.py",
+      "start_line": 320,
+      "end_line": 320,
+      "severity": "Medium",
+      "confidence": "High",
+      "cwes": [
+        "CWE-489",
+        "CWE-94"
+      ],
+      "category": "debug-mode",
+      "stride": [
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "debug output and tracebacks expose internals"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the interactive debugger can execute code"
+        },
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "supplied text is executed as code or template source"
+        }
+      ],
+      "evidence": "  320 |     app.run(host=\"127.0.0.1\",port=5000,debug=True)\n\nReported by:\n- bandit B201: A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code.\n- semgrep cyberrange.flask-debug-run: The development server runs with debug enabled. The interactive debugger can execute code and exposes tracebacks.\n- semgrep python.flask.security.audit.debug-enabled.debug-enabled: Detected Flask app with debug=True. Do not deploy to production with this flag enabled as it will leak sensitive information. Instead, consider using Flask configuration variables or setting 'debug' using system environment variables.",
+      "explanation": "Debug mode is switched on in the application entry point. The server binds to loopback, so exposure is limited to the local machine. It only runs when the file is executed directly, not under a WSGI server. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "Tracebacks and the interactive debugger expose source, configuration and a way to run code if the service is reachable.",
+      "remediation": "Run with debug off outside a developer machine and keep the bind address on loopback.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "bandit",
+          "rule_id": "B201",
+          "message": "A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.flask-debug-run",
+          "message": "The development server runs with debug enabled. The interactive debugger can execute code and exposes tracebacks."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.audit.debug-enabled.debug-enabled",
+          "message": "Detected Flask app with debug=True. Do not deploy to production with this flag enabled as it will leak sensitive information. Instead, consider using Flask configuration variables or setting 'debug' using system environment variables."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "debug mode is switched on in the application entry point",
+          "the server binds to loopback, so exposure is limited to the local machine",
+          "it only runs when the file is executed directly, not under a WSGI server"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": true,
+          "loopback": true,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "  312 | def api_team_activity(tid):\n  313 |     rows=db().execute(\"\"\"SELECT submissions.id,users.username,submissions.submitted_flag,\n  314 |       submissions.is_correct,submissions.submitted_at FROM submissions JOIN users\n  315 |       ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC\"\"\",(tid,)).fetchall()\n  316 |     return jsonify([dict(r) for r in rows])\n  317 | \n  318 | if __name__==\"__main__\":\n  319 |     with app.app_context(): setup()\n  320 |     app.run(host=\"127.0.0.1\",port=5000,debug=True)\n  321 | "
+      },
+      "fingerprint": "86e9a508f7d0738f",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-009",
+      "title": "Vulnerable dependency: flask 3.1.0 (PYSEC-2026-1377)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-1377: In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL\n- pip-audit PYSEC-2026-1377: In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1377",
+          "message": "In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1377",
+          "message": "In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-010",
+      "title": "Vulnerable dependency: flask 3.1.0 (PYSEC-2026-2151)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2151: When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.  The severity depends on the application's use of the session, and the cache's behavior regarding cookies. The risk depends on all these conditions being met.  1. The application must be hosted behind a\n- pip-audit PYSEC-2026-2151: Flask is a web server gateway interface (WSGI) web application framework. In versions 3.1.2 and below, when the session object is accessed, Flask should set the Vary: Cookie header., resulting in a Use of Cache Containing Sensitive Information vulnerability. The logic instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python in operator were overlooked. The severity and risk d",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2151",
+          "message": "When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.  The severity depends on the application's use of the session, and the cache's behavior regarding cookies. The risk depends on all these conditions being met.  1. The application must be hosted behind a"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2151",
+          "message": "Flask is a web server gateway interface (WSGI) web application framework. In versions 3.1.2 and below, when the session object is accessed, Flask should set the Vary: Cookie header., resulting in a Use of Cache Containing Sensitive Information vulnerability. The logic instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python in operator were overlooked. The severity and risk d"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-011",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2046)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2046: Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.\n- pip-audit PYSEC-2026-2046: Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2046",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely."
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2046",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-012",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2044)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2044: Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account\n- pip-audit PYSEC-2026-2044: Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2044",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2044",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-013",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2320)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2320: Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windo\n- pip-audit PYSEC-2026-2320: Werkzeug is a comprehensive WSGI web application library. Versions 3.1.5 and below, the safe_join function allows Windows device names as filenames if preceded by other path segments. This was previously reported as GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that safe_join accepts paths with multiple segments, such as example/NUL. The function send_from_directory uses safe_join to safely serve files at user-specified paths under a directory. If the application is",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2320",
+          "message": "Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windo"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2320",
+          "message": "Werkzeug is a comprehensive WSGI web application library. Versions 3.1.5 and below, the safe_join function allows Windows device names as filenames if preceded by other path segments. This was previously reported as GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that safe_join accepts paths with multiple segments, such as example/NUL. The function send_from_directory uses safe_join to safely serve files at user-specified paths under a directory. If the application is"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-014",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-4312)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-4312: Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Wi",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-4312",
+          "message": "Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Wi"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-015",
+      "title": "Vulnerable dependency: pytest 8.3.4 (PYSEC-2026-1845)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-1845: pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges.\n- pip-audit PYSEC-2026-1845: pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges.",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1845",
+          "message": "pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges."
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1845",
+          "message": "pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-016",
+      "title": "Unclassified weakness in _login()",
+      "path": "tests/conftest.py",
+      "start_line": 47,
+      "end_line": 47,
+      "severity": "Informational",
+      "confidence": "Low",
+      "cwes": [
+        "CWE-703"
+      ],
+      "category": "unclassified",
+      "stride": [
+  "schema_version": "1.0",
+  "tool": {
+    "name": "security_agent",
+    "version": "1.0.0"
+  },
+  "generated_at": "2026-12-08T14:24:57Z",
+  "target": {
+    "mode": "explicit",
+    "base": "HEAD~1",
+    "head": "HEAD",
+    "merge_base": "HEAD~1",
+    "pr_number": 0,
+    "pr_title": "",
+    "pr_url": "",
+    "files": [
+      {
+        "path": "app.py",
+        "status": "added",
+        "added_lines": 321,
+        "reviewable": true,
+        "skip_reason": ""
+      },
+      {
+        "path": "requirements.txt",
+        "status": "added",
+        "added_lines": 4,
+        "reviewable": true,
+        "skip_reason": ""
+      },
+      {
+        "path": "tests/conftest.py",
+        "status": "added",
+        "added_lines": 63,
+        "reviewable": true,
+        "skip_reason": ""
+      }
+    ],
+    "warnings": []
+  },
+  "summary": {
+    "files_changed": 3,
+    "files_reviewed": 3,
+    "files_skipped": 0,
+    "raw_scanner_findings": 31,
+    "findings_total": 16,
+    "findings_open": 15,
+    "findings_suppressed": 1,
+    "actionable": 10,
+    "likely_false_positives": 0,
+    "needs_review": 5,
+    "by_severity": {
+      "Critical": 2,
+      "High": 2,
+      "Medium": 11,
+      "Low": 0,
+      "Informational": 0
+    },
+    "scanners_ok": 3,
+    "scanners_failed": 0
+  },
+  "scanners": [
+    {
+      "name": "bandit",
+      "status": "ok",
+      "version": "1.9.4",
+      "command": "/home/sandbox/.local/bin/bandit -f json -q -r app.py tests/conftest.py",
+      "duration_s": 0.1,
+      "findings": 4,
+      "error": "",
+      "notes": [],
+      "not_scanned": []
+    },
+    {
+      "name": "semgrep",
+      "status": "ok",
+      "version": "1.188.0",
+      "command": "/home/sandbox/.local/bin/semgrep --json --quiet --metrics=off --disable-version-check --timeout 120 --max-target-bytes 2000000 --config /downloads/work/repo/security_agent/rules/semgrep-cyberrange.yml --config p/python app.py tests/conftest.py",
+      "duration_s": 4.6,
+      "findings": 14,
+      "error": "",
+      "notes": [],
+      "not_scanned": []
+    },
+    {
+      "name": "pip-audit",
+      "status": "ok",
+      "version": "2.10.1",
+      "command": "/home/sandbox/.local/bin/pip-audit -r requirements.txt -f json --progress-spinner off",
+      "duration_s": 4.2,
+      "findings": 13,
+      "error": "",
+      "notes": [
+        "pip-audit does not report severity; findings start at Medium until reviewed"
+      ],
+      "not_scanned": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "SEC-001",
+      "title": "SQL injection in login()",
+      "path": "app.py",
+      "start_line": 142,
+      "end_line": 143,
+      "severity": "Critical",
+      "confidence": "High",
+      "cwes": [
+        "CWE-704",
+        "CWE-89"
+      ],
+      "category": "sql-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "attacker-supplied SQL changes the query the server runs"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the same injection reads rows the caller may not see"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "a crafted statement can authenticate as another user"
+        }
+      ],
+      "evidence": "  142 |         sql = \"SELECT * FROM users WHERE username = '%s' OR email = '%s'\" % (identity, identity)\n  143 |         user=db().execute(sql).fetchone()\n\nReported by:\n- bandit B608: Possible SQL injection vector through string-based query construction.\n- semgrep cyberrange.sql-string-format: SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead.\n- semgrep python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries.",
+      "explanation": "The value comes from request data (request.form, session[). The enclosing function is a request handler, so a caller reaches it. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "An attacker who controls the value can rewrite the query: read other rows, log in as another account, or change stored data.",
+      "remediation": "Pass values as bound parameters (a placeholder in the statement plus a tuple of values) instead of building the statement with string formatting.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "bandit",
+          "rule_id": "B608",
+          "message": "Possible SQL injection vector through string-based query construction."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.sql-string-format",
+          "message": "SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.tainted-sql-string.tainted-sql-string",
+          "message": "Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.form, session[)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.form",
+            "session["
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "login",
+        "excerpt": "  134 |       <button>Create account</button></form>\"\"\")\n  135 | \n  136 | @app.route(\"/login\", methods=[\"GET\",\"POST\"])\n  137 | def login():\n  138 |     if request.method==\"POST\":\n  139 |         identity=request.form.get(\"identity\",\"\").strip()\n  140 |         password=request.form.get(\"password\",\"\")\n  141 |         # Search by username or email.\n  142 |         sql = \"SELECT * FROM users WHERE username = '%s' OR email = '%s'\" % (identity, identity)\n  143 |         user=db().execute(sql).fetchone()\n  144 |         if user and check_password_hash(user[\"password_hash\"],password):\n  145 |             session[\"user_id\"]=user[\"id\"]; session[\"role\"]=user[\"role\"]\n  146 |             return redirect(\"/dashboard\")\n  147 |         flash(\"Invalid credentials.\")\n  148 |     return page(\"\"\"<h1>Sign in to CyberRange</h1><form method=post>\n  149 |       <label>Username or email</label><input name=identity>\n  150 |       <label>Password</label><input name=password type=password><button>Sign in</button></form>\n  151 |       <p>Demo: admin / AdminPass!2026 \u00b7 maya / MayaPass!2026 \u00b7 omar / OmarPass!2026 \u00b7 sara / SaraPass!2026</p>"
+      },
+      "fingerprint": "cff1b770d259b90a",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-002",
+      "title": "SQL injection in search()",
+      "path": "app.py",
+      "start_line": 257,
+      "end_line": 259,
+      "severity": "Critical",
+      "confidence": "High",
+      "cwes": [
+        "CWE-704",
+        "CWE-89"
+      ],
+      "category": "sql-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "attacker-supplied SQL changes the query the server runs"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the same injection reads rows the caller may not see"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "a crafted statement can authenticate as another user"
+        }
+      ],
+      "evidence": "  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n\nReported by:\n- semgrep python.django.security.injection.sql.sql-injection-using-db-cursor-execute.sql-injection-db-cursor-execute: User-controlled data from a request is passed to 'execute()'. This could lead to a SQL injection and therefore protected information could be leaked. Instead, use django's QuerySets, which are built with query parameterization and therefore not vulnerable to sql injection. For example, you could use `Entry.objects.filter(date=2006)`.\n- bandit B608: Possible SQL injection vector through string-based query construction.\n- semgrep cyberrange.sql-string-format: SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead.\n- semgrep python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries.",
+      "explanation": "The value comes from request data (request.args). The enclosing function is a request handler, so a caller reaches it. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "An attacker who controls the value can rewrite the query: read other rows, log in as another account, or change stored data.",
+      "remediation": "Pass values as bound parameters (a placeholder in the statement plus a tuple of values) instead of building the statement with string formatting.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.django.security.injection.sql.sql-injection-using-db-cursor-execute.sql-injection-db-cursor-execute",
+          "message": "User-controlled data from a request is passed to 'execute()'. This could lead to a SQL injection and therefore protected information could be leaked. Instead, use django's QuerySets, which are built with query parameterization and therefore not vulnerable to sql injection. For example, you could use `Entry.objects.filter(date=2006)`."
+        },
+        {
+          "scanner": "bandit",
+          "rule_id": "B608",
+          "message": "Possible SQL injection vector through string-based query construction."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.sql-string-format",
+          "message": "SQL statement built with string formatting or concatenation. A caller who controls the value changes the query; pass the value as a bound parameter instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.tainted-sql-string.tainted-sql-string",
+          "message": "Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injection. An attacker could use a SQL injection to steal or modify contents of the database. Instead, use a parameterized query which is available by default in most database engines. Alternatively, consider using an object-relational mapper (ORM) such as SQLAlchemy which will protect your queries."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.args)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.args"
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "search",
+        "excerpt": "  249 | def challenge_file(filename):\n  250 |     path=os.path.join(app.config[\"UPLOAD_FOLDER\"],filename)\n  251 |     if not os.path.exists(path): abort(404)\n  252 |     return send_file(path,as_attachment=True)\n  253 | \n  254 | @app.route(\"/search\")\n  255 | @login_required\n  256 | def search():\n  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n  262 | \n  263 | @app.route(\"/manage\")\n  264 | @role_required(\"admin\",\"author\")\n  265 | def manage():\n  266 |     rows=db().execute(\"SELECT * FROM challenges\").fetchall()\n  267 |     return page(\"<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>\"+"
+      },
+      "fingerprint": "562acc7e459570c2",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-003",
+      "title": "Server-side template injection in page()",
+      "path": "app.py",
+      "start_line": 29,
+      "end_line": 29,
+      "severity": "High",
+      "confidence": "High",
+      "cwes": [
+        "CWE-94"
+      ],
+      "category": "template-injection",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "supplied text is executed as code or template source"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "executed code runs with the server's privileges"
+        }
+      ],
+      "evidence": "   29 |     return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))\n\nReported by:\n- semgrep cyberrange.template-from-request: Template source is built from a request value, which allows server-side template injection.",
+      "explanation": "The value is used in page(), and no request data reaches it in that block.",
+      "impact": "Supplied text is rendered as template source, so the attacker can read server objects or run code in the server process.",
+      "remediation": "Render fixed template files with data passed as variables; never build template source from request values.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.template-from-request",
+          "message": "Template source is built from a request value, which allows server-side template injection."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in page(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "page",
+        "excerpt": "   21 | </style></head><body>\n   22 | <nav><a href=\"/dashboard\">CyberRange</a><a href=\"/profile\">Profile</a><a href=\"/logout\">Logout</a></nav>\n   23 | {% for m in get_flashed_messages() %}<div class=\"flash\">{{m}}</div>{% endfor %}\n   24 | {{ body|safe }}\n   25 | </body></html>\n   26 | \"\"\"\n   27 | \n   28 | def page(body, **kwargs):\n   29 |     return render_template_string(LAYOUT, body=render_template_string(body, **kwargs))\n   30 | \n   31 | SCHEMA = \"\"\"\n   32 | CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, email TEXT UNIQUE,\n   33 |  password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'player');\n   34 | CREATE TABLE IF NOT EXISTS teams(id INTEGER PRIMARY KEY, name TEXT UNIQUE, captain_id INTEGER,\n   35 |  invite_code TEXT);\n   36 | CREATE TABLE IF NOT EXISTS members(team_id INTEGER, user_id INTEGER, member_role TEXT DEFAULT 'member',\n   37 |  PRIMARY KEY(team_id,user_id));"
+      },
+      "fingerprint": "6167108279a216e1",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-004",
+      "title": "Cross-site scripting in search()",
+      "path": "app.py",
+      "start_line": 260,
+      "end_line": 261,
+      "severity": "High",
+      "confidence": "High",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n\nReported by:\n- semgrep python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`django.shortcuts.render`) which will safely render HTML instead.\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value comes from request data (request.args). The enclosing function is a request handler, so a caller reaches it.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.django.security.injection.raw-html-format.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`django.shortcuts.render`) which will safely render HTML instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the value comes from request data (request.args)",
+          "the enclosing function is a request handler, so a caller reaches it"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [
+            "request.args"
+          ],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "search",
+        "excerpt": "  252 |     return send_file(path,as_attachment=True)\n  253 | \n  254 | @app.route(\"/search\")\n  255 | @login_required\n  256 | def search():\n  257 |     q=request.args.get(\"q\",\"\")\n  258 |     sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"\n  259 |     rows=db().execute(sql).fetchall()\n  260 |     return page(\"<h1>Search</h1><form><input name=q value='\"+q+\"'><button>Search</button></form><ul>\"+\n  261 |                 \"\".join(f\"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>\" for r in rows)+\"</ul>\")\n  262 | \n  263 | @app.route(\"/manage\")\n  264 | @role_required(\"admin\",\"author\")\n  265 | def manage():\n  266 |     rows=db().execute(\"SELECT * FROM challenges\").fetchall()\n  267 |     return page(\"<h1>Challenge Management</h1><a href=/manage/new>New challenge</a><ul>\"+\n  268 |                 \"\".join(f\"<li>{r['title']} \u00b7 {r['points']} points</li>\" for r in rows)+\"</ul>\")\n  269 | "
+      },
+      "fingerprint": "6c022082961d43a5",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-005",
+      "title": "Hardcoded secret in app.py",
+      "path": "app.py",
+      "start_line": 7,
+      "end_line": 7,
+      "severity": "Medium",
+      "confidence": "High",
+      "cwes": [
+        "CWE-798"
+      ],
+      "category": "hardcoded-secret",
+      "stride": [
+        {
+          "letter": "S",
+          "name": "Spoofing",
+          "reason": "a shared known secret lets anyone sign as the application"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the same secret signs sessions and forges roles"
+        }
+      ],
+      "evidence": "    7 | app.config[\"SECRET_KEY\"] = os.environ.get(\"SECRET_KEY\", \"cyberrange-dev-secret-change-me\")\n\nReported by:\n- semgrep cyberrange.secret-default-in-source: A secret key falls back to a value written in the source. Anyone with the code can sign sessions with it.",
+      "explanation": "The environment can override the value, but a working default is still in the source.",
+      "impact": "Anyone with the source can sign sessions or cookies with the same key and impersonate users, including administrators.",
+      "remediation": "Read the key from the environment or a secret store and fail closed when it is missing, so no working default ships in the source.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.secret-default-in-source",
+          "message": "A secret key falls back to a value written in the source. Anyone with the code can sign sessions with it."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the environment can override the value, but a working default is still in the source"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [
+            "an environment variable"
+          ],
+          "sanitiser_on_line": [
+            "an environment variable"
+          ],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": true
+        },
+        "function": "",
+        "excerpt": "    1 | import os, sqlite3\n    2 | from functools import wraps\n    3 | from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app\n    4 | from werkzeug.security import generate_password_hash, check_password_hash\n    5 | \n    6 | app = Flask(__name__)\n    7 | app.config[\"SECRET_KEY\"] = os.environ.get(\"SECRET_KEY\", \"cyberrange-dev-secret-change-me\")\n    8 | app.config[\"DATABASE\"] = os.path.join(app.root_path, \"instance\", \"cyberrange.sqlite\")\n    9 | app.config[\"UPLOAD_FOLDER\"] = os.path.join(app.root_path, \"instance\", \"uploads\")\n   10 | os.makedirs(app.config[\"UPLOAD_FOLDER\"], exist_ok=True)\n   11 | \n   12 | LAYOUT = \"\"\"\n   13 | <!doctype html><html><head><title>CyberRange CTF</title>\n   14 | <style>\n   15 | body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}"
+      },
+      "fingerprint": "68f305e1ae6e0eaf",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-006",
+      "title": "Cross-site scripting in competition()",
+      "path": "app.py",
+      "start_line": 175,
+      "end_line": 177,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  175 |     body=f\"<h1>{comp['name']}</h1><p>{comp['description']}</p>\"\n  176 |     for c in rows:\n  177 |         body+=f\"<div class=card><h3>{c['title']}</h3><p>{c['category']} \u00b7 {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>\"\n\nReported by:\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value is used in competition(), and no request data reaches it in that block.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in competition(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "competition",
+        "excerpt": "  167 |     return page(body)\n  168 | \n  169 | @app.route(\"/competition/<int:cid>\")\n  170 | @login_required\n  171 | def competition(cid):\n  172 |     comp=db().execute(\"SELECT * FROM competitions WHERE id=?\",(cid,)).fetchone()\n  173 |     if not comp: abort(404)\n  174 |     rows=db().execute(\"SELECT * FROM challenges WHERE competition_id=?\",(cid,)).fetchall()\n  175 |     body=f\"<h1>{comp['name']}</h1><p>{comp['description']}</p>\"\n  176 |     for c in rows:\n  177 |         body+=f\"<div class=card><h3>{c['title']}</h3><p>{c['category']} \u00b7 {c['points']} points</p><p>{c['description']}</p><a href=/challenge/{c['id']}>Open challenge</a></div>\"\n  178 |     return page(body)\n  179 | \n  180 | @app.route(\"/challenge/<int:challenge_id>\")\n  181 | @login_required\n  182 | def challenge(challenge_id):\n  183 |     c=db().execute(\"SELECT * FROM challenges WHERE id=?\",(challenge_id,)).fetchone()\n  184 |     if not c: abort(404)\n  185 |     return page(\"\"\"<h1>{{c.title}}</h1><p>{{c.category}} \u00b7 {{c.points}} points</p>"
+      },
+      "fingerprint": "a59f15be3e09ef2e",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-007",
+      "title": "Cross-site scripting in team_detail()",
+      "path": "app.py",
+      "start_line": 224,
+      "end_line": 224,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-79"
+      ],
+      "category": "cross-site-scripting",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "script from the response runs in another user's session"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the script reads the victim's page and session data"
+        }
+      ],
+      "evidence": "  224 |     return page(\"<h1>Team: \"+t[\"name\"]+\"</h1><ul>\"+\"\".join(f\"<li>{m['username']} \u2014 {m['member_role']}</li>\" for m in members)+\"</ul><a href=/api/team/\"+str(team_id)+\"/activity>Activity API</a>\")\n\nReported by:\n- semgrep python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead.",
+      "explanation": "The value is used in team_detail(), and no request data reaches it in that block.",
+      "impact": "Script runs in another user's browser with their session, so the attacker can act as them or read what the page shows.",
+      "remediation": "Escape output for the context it lands in, and keep autoescaping on for templates.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.injection.raw-html-concat.raw-html-format",
+          "message": "Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing HTML and this could create a cross-site scripting vulnerability, which could let attackers steal sensitive user data. To be sure this is safe, check that the HTML is rendered safely. Otherwise, use templates (`flask.render_template`) which will safely render HTML instead."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "the value is used in team_detail(), and no request data reaches it in that block"
+        ],
+        "signals": {
+          "route": true,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "team_detail",
+        "excerpt": "  216 |                 \"\".join(f\"<tr><td>{r['name']}</td><td>{r['score']}</td></tr>\" for r in rows)+\"</table>\")\n  217 | \n  218 | @app.route(\"/team/<int:team_id>\")\n  219 | @login_required\n  220 | def team_detail(team_id):\n  221 |     t=db().execute(\"SELECT * FROM teams WHERE id=?\",(team_id,)).fetchone()\n  222 |     if not t: abort(404)\n  223 |     members=db().execute(\"SELECT users.username,members.member_role FROM members JOIN users ON users.id=members.user_id WHERE members.team_id=?\",(team_id,)).fetchall()\n  224 |     return page(\"<h1>Team: \"+t[\"name\"]+\"</h1><ul>\"+\"\".join(f\"<li>{m['username']} \u2014 {m['member_role']}</li>\" for m in members)+\"</ul><a href=/api/team/\"+str(team_id)+\"/activity>Activity API</a>\")\n  225 | \n  226 | @app.route(\"/team/join\",methods=[\"POST\"])\n  227 | @login_required\n  228 | def join_team():\n  229 |     team_id=request.form.get(\"team_id\",type=int); code=request.form.get(\"invite_code\",\"\")\n  230 |     t=db().execute(\"SELECT * FROM teams WHERE id=?\",(team_id,)).fetchone()\n  231 |     if not t or t[\"invite_code\"]!=code: flash(\"Invalid invite.\"); return redirect(\"/dashboard\")\n  232 |     db().execute(\"INSERT OR IGNORE INTO members(team_id,user_id) VALUES(?,?)\",(team_id,session[\"user_id\"]))"
+      },
+      "fingerprint": "acbc65097aed29c1",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-008",
+      "title": "Debug mode reachable in app.py",
+      "path": "app.py",
+      "start_line": 320,
+      "end_line": 320,
+      "severity": "Medium",
+      "confidence": "High",
+      "cwes": [
+        "CWE-489",
+        "CWE-94"
+      ],
+      "category": "debug-mode",
+      "stride": [
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "debug output and tracebacks expose internals"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the interactive debugger can execute code"
+        },
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "supplied text is executed as code or template source"
+        }
+      ],
+      "evidence": "  320 |     app.run(host=\"127.0.0.1\",port=5000,debug=True)\n\nReported by:\n- bandit B201: A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code.\n- semgrep cyberrange.flask-debug-run: The development server runs with debug enabled. The interactive debugger can execute code and exposes tracebacks.\n- semgrep python.flask.security.audit.debug-enabled.debug-enabled: Detected Flask app with debug=True. Do not deploy to production with this flag enabled as it will leak sensitive information. Instead, consider using Flask configuration variables or setting 'debug' using system environment variables.",
+      "explanation": "Debug mode is switched on in the application entry point. The server binds to loopback, so exposure is limited to the local machine. It only runs when the file is executed directly, not under a WSGI server. bandit and semgrep both flagged this code, which is why the finding is correlated.",
+      "impact": "Tracebacks and the interactive debugger expose source, configuration and a way to run code if the service is reachable.",
+      "remediation": "Run with debug off outside a developer machine and keep the bind address on loopback.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "bandit",
+          "rule_id": "B201",
+          "message": "A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "cyberrange.flask-debug-run",
+          "message": "The development server runs with debug enabled. The interactive debugger can execute code and exposes tracebacks."
+        },
+        {
+          "scanner": "semgrep",
+          "rule_id": "python.flask.security.audit.debug-enabled.debug-enabled",
+          "message": "Detected Flask app with debug=True. Do not deploy to production with this flag enabled as it will leak sensitive information. Instead, consider using Flask configuration variables or setting 'debug' using system environment variables."
+        }
+      ],
+      "validation": {
+        "verdict": "needs review",
+        "reasons": [
+          "debug mode is switched on in the application entry point",
+          "the server binds to loopback, so exposure is limited to the local machine",
+          "it only runs when the file is executed directly, not under a WSGI server"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": true,
+          "loopback": true,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "  312 | def api_team_activity(tid):\n  313 |     rows=db().execute(\"\"\"SELECT submissions.id,users.username,submissions.submitted_flag,\n  314 |       submissions.is_correct,submissions.submitted_at FROM submissions JOIN users\n  315 |       ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC\"\"\",(tid,)).fetchall()\n  316 |     return jsonify([dict(r) for r in rows])\n  317 | \n  318 | if __name__==\"__main__\":\n  319 |     with app.app_context(): setup()\n  320 |     app.run(host=\"127.0.0.1\",port=5000,debug=True)\n  321 | "
+      },
+      "fingerprint": "86e9a508f7d0738f",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-009",
+      "title": "Vulnerable dependency: flask 3.1.0 (PYSEC-2026-1377)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-1377: In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL\n- pip-audit PYSEC-2026-1377: In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1377",
+          "message": "In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1377",
+          "message": "In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, passing the signing key first.  Sites that have opted-in to use key rotation by setting `SECRET_KEY_FAL"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-010",
+      "title": "Vulnerable dependency: flask 3.1.0 (PYSEC-2026-2151)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2151: When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.  The severity depends on the application's use of the session, and the cache's behavior regarding cookies. The risk depends on all these conditions being met.  1. The application must be hosted behind a\n- pip-audit PYSEC-2026-2151: Flask is a web server gateway interface (WSGI) web application framework. In versions 3.1.2 and below, when the session object is accessed, Flask should set the Vary: Cookie header., resulting in a Use of Cache Containing Sensitive Information vulnerability. The logic instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python in operator were overlooked. The severity and risk d",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2151",
+          "message": "When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.  The severity depends on the application's use of the session, and the cache's behavior regarding cookies. The risk depends on all these conditions being met.  1. The application must be hosted behind a"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2151",
+          "message": "Flask is a web server gateway interface (WSGI) web application framework. In versions 3.1.2 and below, when the session object is accessed, Flask should set the Vary: Cookie header., resulting in a Use of Cache Containing Sensitive Information vulnerability. The logic instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python in operator were overlooked. The severity and risk d"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-011",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2046)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2046: Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.\n- pip-audit PYSEC-2026-2046: Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2046",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely."
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2046",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-012",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2044)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2044: Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account\n- pip-audit PYSEC-2026-2044: Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2044",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2044",
+          "message": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-013",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-2320)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-2320: Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windo\n- pip-audit PYSEC-2026-2320: Werkzeug is a comprehensive WSGI web application library. Versions 3.1.5 and below, the safe_join function allows Windows device names as filenames if preceded by other path segments. This was previously reported as GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that safe_join accepts paths with multiple segments, such as example/NUL. The function send_from_directory uses safe_join to safely serve files at user-specified paths under a directory. If the application is",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2320",
+          "message": "Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windo"
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-2320",
+          "message": "Werkzeug is a comprehensive WSGI web application library. Versions 3.1.5 and below, the safe_join function allows Windows device names as filenames if preceded by other path segments. This was previously reported as GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that safe_join accepts paths with multiple segments, such as example/NUL. The function send_from_directory uses safe_join to safely serve files at user-specified paths under a directory. If the application is"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-014",
+      "title": "Vulnerable dependency: werkzeug 3.1.3 (PYSEC-2026-4312)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-4312: Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Wi",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-4312",
+          "message": "Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`.  `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Wi"
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-015",
+      "title": "Vulnerable dependency: pytest 8.3.4 (PYSEC-2026-1845)",
+      "path": "requirements.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "severity": "Medium",
+      "confidence": "Medium",
+      "cwes": [
+        "CWE-1104"
+      ],
+      "category": "vulnerable-dependency",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "a known-vulnerable component can be exploited through the application"
+        },
+        {
+          "letter": "I",
+          "name": "Information Disclosure",
+          "reason": "the published advisory describes how to read data"
+        },
+        {
+          "letter": "E",
+          "name": "Elevation of Privilege",
+          "reason": "the advisory may allow code execution"
+        }
+      ],
+      "evidence": "    1 | Flask==3.1.0\n\nReported by:\n- pip-audit PYSEC-2026-1845: pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges.\n- pip-audit PYSEC-2026-1845: pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges.",
+      "explanation": "The manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical.",
+      "impact": "A dependency version with a published advisory is installed, so the described weakness is reachable through the application.",
+      "remediation": "Upgrade to a fixed version and pin it in the manifest.",
+      "review_status": "Open - awaiting human review",
+      "sources": [
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1845",
+          "message": "pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges."
+        },
+        {
+          "scanner": "pip-audit",
+          "rule_id": "PYSEC-2026-1845",
+          "message": "pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges."
+        }
+      ],
+      "validation": {
+        "verdict": "actionable",
+        "reasons": [
+          "the manifest pins a version that has a published advisory, so the weakness is installed rather than theoretical"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": false,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "",
+        "excerpt": "    1 | Flask==3.1.0\n    2 | Werkzeug==3.1.3\n    3 | pytest==8.3.4\n    4 | "
+      },
+      "fingerprint": "4ea888e5e2612608",
+      "suppressed_by": ""
+    },
+    {
+      "id": "SEC-016",
+      "title": "Unclassified weakness in _login()",
+      "path": "tests/conftest.py",
+      "start_line": 47,
+      "end_line": 47,
+      "severity": "Informational",
+      "confidence": "Low",
+      "cwes": [
+        "CWE-703"
+      ],
+      "category": "unclassified",
+      "stride": [
+        {
+          "letter": "T",
+          "name": "Tampering",
+          "reason": "the flagged value can change what the code does if a caller controls it"
+        }
+      ],
+      "evidence": "   47 |         assert r.status_code == 302\n\nReported by:\n- bandit B101: Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "explanation": "The line is in a test file and the scanner rated it low.",
+      "impact": "The scanner flagged this line; the impact depends on how the value is used.",
+      "remediation": "Review the line and decide whether the value can be influenced by a caller.",
+      "review_status": "Closed - false positive approved by Ahmed Mohamed Saad on 2026-12-08 (record FP-016)",
+      "sources": [
+        {
+          "scanner": "bandit",
+          "rule_id": "B101",
+          "message": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code."
+        }
+      ],
+      "validation": {
+        "verdict": "likely false positive",
+        "reasons": [
+          "the line is in a test file and the scanner rated it low"
+        ],
+        "signals": {
+          "route": false,
+          "user_input": [],
+          "sanitisers": [],
+          "sanitiser_on_line": [],
+          "test_file": true,
+          "main_guard": false,
+          "loopback": false,
+          "environment_override": false
+        },
+        "function": "_login",
+        "excerpt": "   39 |         return client.post(url, data=body, **kw)\n   40 |     return _post\n   41 | \n   42 | \n   43 | @pytest.fixture\n   44 | def login(csrf_post):\n   45 |     def _login(client, user):\n   46 |         r = csrf_post(client, \"/login\", {\"identity\": user, \"password\": PASSWORDS[user]})\n   47 |         assert r.status_code == 302\n   48 |         return client\n   49 |     return _login\n   50 | \n   51 | \n   52 | @pytest.fixture\n   53 | def db_query(app, client):\n   54 |     def _q(sql, args=()):\n   55 |         conn = sqlite3.connect(app.config[\"DATABASE\"])"
+      },
+      "fingerprint": "aa5cf7819aec98ab",
+      "suppressed_by": "FP-016"
+    }
+  ],
+  "false_positive_candidates": [],
+  "limitations": [
+    "The agent reads only the files and lines the change touches; a weakness on an unchanged line of the same file is out of scope by design.",
+    "Scanner coverage is bounded by the rules the tools carry. A clean report means these scanners found nothing on the changed lines, not that the change is safe.",
+    "Contextual validation is pattern based: it looks for request data, route decorators and known controls in the enclosing block. A verdict of likely false positive is a proposal for a reviewer, never a decision.",
+    "pip-audit reports advisories without a severity, so those findings start at Medium until a reviewer checks the advisory.",
+    "The agent does not edit, commit, merge or resolve anything. Every finding stays open until a human reviewer records a decision."
+  ],
+  "human_review_required": true
+    }
