@@ -39,7 +39,7 @@ Use the same environment to run `python -m pytest -q` against the hardened build
 
 ## Repository history
 
-`main` contains the hardened application. The original starter is archived as the `starter-vulnerable` tag (`06e5fdb`). The twelve fix branches and the integrated `v1.1-hardening` branch are documented in the [GitHub workflow](docs/05-github-workflow.md). The [threat model](docs/01-threat-model.md#threats-by-boundary-and-the-findings-they-produced) records the accepted classroom limitations.
+`main` contains the hardened application. The original starter is archived as the `starter-vulnerable` tag (`06e5fdb`). The twelve fix branches and the integrated `v1.1-hardening` branch are documented in the [GitHub workflow](docs/05-github-workflow.md). PR #25 merged the documentation, CI and validation evidence, and PR #26 merged the submission polish: the README evidence index, the reworked Level 1 DFD with its generator, and the issue and pull request archive in `docs/github/`. The [threat model](docs/01-threat-model.md#threats-by-boundary-and-the-findings-they-produced) records the accepted classroom limitations.
 
 ## Security review agent
 
