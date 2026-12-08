@@ -11,6 +11,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      base:
+        description: 'Base commit to review from (manual runs; defaults to the previous commit)'
+        required: false
+        type: string
+      head:
+        description: 'Head commit to review to (manual runs; defaults to the dispatched commit)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -45,9 +54,13 @@ jobs:
       - name: Run the review agent
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MANUAL_BASE: ${{ inputs.base }}
+          MANUAL_HEAD: ${{ inputs.head }}
         run: |
           args=(--event "$GITHUB_EVENT_PATH" --out security_reports --label "run-${GITHUB_RUN_NUMBER}")
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then args+=(--comment); fi
+          if [ -n "${MANUAL_BASE}" ]; then args+=(--base "${MANUAL_BASE}"); fi
+          if [ -n "${MANUAL_HEAD}" ]; then args+=(--head "${MANUAL_HEAD}"); fi
           python -m security_agent "${args[@]}"
 
       - name: Add the report to the job summary
