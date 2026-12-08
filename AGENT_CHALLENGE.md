@@ -1,63 +1,82 @@
-# Secure Code Review Agent challenge
+# CyberRange - Security Review Agent
 
-> The instructor's `AGENT_CHALLENGE.md` was not in the ZIP we received (see `docs/07-agent-challenge-status.md`). The assignment only says "Complete the Secure Code Review Agent challenge". This file states the challenge as we read it and completes it. If the original file is provided, its task text replaces Part 1 and the rest stays as our answer.
+## Objective
 
-## Part 1. The challenge as we understood it
+Build an AI-assisted security review agent that analyzes GitHub Pull Requests (PRs) for the CyberRange Flask application. It should help reviewers identify, validate, and prioritize security issues—not replace human review.
 
-Run an automated review pass over the CyberRange code, then act as the human reviewer: decide for every lead whether it is a real weakness, a false alarm or an accepted risk, and show the evidence. The automated pass can miss things and can flag safe code, so the review is not finished until each lead has a decision and the gaps are filled by reading the code.
+## Requirements
 
-Success means: every lead has a decision with a reason; every confirmed lead is a finding with a reproduction; weaknesses the pass cannot see are added by hand; the fixes have regression tests.
+- Review only files and lines changed in the PR.  
+- Run at least two security scanners, such as Bandit, Semgrep, and `pip-audit`.  
+- Normalize scanner results into a common finding format and correlate duplicate or related findings.  
+- Validate findings using code context; distinguish actionable issues from likely false positives.  
+- Map validated findings to STRIDE categories and explain the reasoning.  
+- Assign severity and confidence, with supporting evidence.  
+- Keep a record of reviewed false positives so they can be recognized in future reviews. False-positive decisions must be human-approved and scoped appropriately.  
+- Handle scanner errors or unavailable tools gracefully and report what was not scanned.  
+- Generate both Markdown and JSON reports.  
+- Integrate with GitHub Actions to run on PR events and upload the report as an artifact. A PR comment or summary may also be provided.  
+- Require human review and approval. The agent must not automatically modify, commit, or merge source code.
 
-## Part 2. Review pass
+## Report Contents
 
-Tool: `scripts/review_checks.py`, a rule-based reviewer written for this project (14 rules: SQL built from variables, `|safe`, client-controlled paths, debug mode, literal secret defaults, `SELECT *` in JSON, role read from the request, unprotected solve inserts, HTML in f-strings, client file names, flag text in results, `is_published` use, POST routes without a CSRF check, routes without a login or role decorator).
+Each finding should include:
 
-```bash
-python scripts/review_checks.py app.py
-```
+- Finding ID and title  
+- File and line number(s)  
+- Severity and confidence  
+- Security category / STRIDE mapping  
+- Evidence and explanation  
+- Potential impact  
+- Recommended remediation  
+- Human-review status
 
-Output on the starter: `docs/evidence/review-checks-main.txt` (38 leads). Output on the hardened code: `docs/evidence/review-checks-v1.1-hardening.txt` (14 leads).
+## Deliverables
 
-## Part 3. Triage of the leads on the starter
+- Agent implementation under `security_agent/`
+- GitHub Actions workflow under `.github/workflows/security-review.yml`
+- Generated reports under `security_reports/`
+- Completed `AGENT_CHALLENGE.md`
+- README documentation describing setup, execution, limitations, and how reviewers use the results
 
-| Leads (app.py line, rule) | Decision | Finding / reason |
-|---|---|---|
-| 142 R01 | Confirmed | F01, login SQL injection, reproduced |
-| 258 R01 | Confirmed | F02, search SQL injection, reproduced |
-| 239 R07 | Confirmed | F03, role from the form, reproduced |
-| 250 R03 | Confirmed | F04, path traversal on read, reproduced |
-| 275, 276, 277 R10, R03 | Confirmed | F10, upload file name written to disk, reproduced |
-| 306 R06 | Confirmed | F05, `SELECT *` leaks `flag_hash` |
-| 313 R11 | Confirmed | F06, flag text returned to any signed-in user |
-| 43, 200 R11 | Rejected | 43 is the schema; 200 stores the player's own guess in `submit`. Storing guesses is needed, the leak is only in the API (313) |
-| 203 R08 | Confirmed | F07, score replay, reproduced |
-| 41, 84, 278 R12 | Led to a finding | 41 is the schema and 84 and 278 are inserts. The lead made us check every read of `challenges`, which turned up F08 on lines 174, 183, 194, 258 and 306 |
-| 165, 166, 175, 177, 216, 224, 261, 268 R09 | Confirmed | F09, HTML built from data |
-| 186 R02 | Confirmed | F09, `c.description|safe` |
-| 24 R02 | Accepted | `{{ body|safe }}` in the layout is how the page body is inserted. It is dangerous only while bodies are unescaped, which F09 fixes. It stays in the hardened code on purpose |
-| 7 R05 | Confirmed | F12, literal secret default |
-| 320 R04 | Confirmed | F12, debug on |
-| 116, 136, 191, 226, 235, 270, 290 R13 | Confirmed | F11, one lead per POST route |
-| 113, 116, 136, 154 R14 | Rejected | `/`, `/register`, `/login`, `/logout` are meant to be reachable without a session |
+## Evaluation Focus
 
-## Part 4. What the pass could not see
+The solution should demonstrate meaningful scanner integration, PR-change awareness, finding correlation, contextual validation, explainable STRIDE mapping, false-positive handling, useful reports, graceful failure handling, and a clear human-in-the-loop workflow.
 
-Found by reading the code, then reproduced:
+---
 
-- F06 as an object-level access problem: the rule saw the flag text column but not that any user can ask for any team id.
-- F07 as a logic and race problem: the rule flagged the insert but cannot know that duplicates matter. The unique index was the fix.
-- The reflected template injection on `/search?q=` (part of F09): the rule saw f-strings, but the second `render_template_string` call is what turns text into code. It makes `{{config.SECRET_KEY}}` print the signing key, which links F09 to F12.
+# How this repository meets the challenge
 
-## Part 5. Result on the hardened code
+The text above is the instructor's file as published in the course folder on 6 December 2026. Everything below is our answer to it.
 
-14 leads remain (`docs/evidence/review-checks-v1.1-hardening.txt`). Each was read:
+## Where each requirement is met
 
-- The `|safe` in the layout: safe because bodies are `Markup` built with escaping.
-- `is_published`, flag text and file-name leads: the queries go through `pub_filter()`, the activity query no longer selects flag text and `secure_filename` is applied.
-- `R14` on `/`, `/register`, `/login`, `/logout`: public by design.
+| Requirement | Where it is met |
+|---|---|
+| Review only the files and lines the PR changed | `security_agent/changes.py` reads the range from the Actions event payload (`--event`), from an explicit `--base`/`--head` pair, or from a saved patch (`--diff-file`), and keeps the added line numbers from the unified diff. `security_agent/scanners.py` drops any scanner result outside those lines and the report says how many it dropped. |
+| At least two scanners | Three: bandit, semgrep and pip-audit, in `security_agent/scanners.py`. Semgrep runs a bundled ruleset written for this application (`security_agent/rules/semgrep-cyberrange.yml`) plus the registry pack `p/python` when the network allows it. pip-audit runs only when a dependency manifest changed. |
+| Normalise and correlate | Every scanner result becomes a `RawFinding` (`security_agent/models.py`). `correlate()` in `security_agent/analysis.py` merges results that point at the same lines with the same category or CWE, keeps every source on the merged finding, and raises confidence when two tools agree. |
+| Validate with code context | `validate()` in `security_agent/analysis.py` reads the enclosing block, then checks three things: whether request data reaches it, whether the function is a route handler, and whether a control for that weakness is already on the line or elsewhere in the block. It returns `actionable`, `needs review` or `likely false positive`, with the reasons printed on the finding. |
+| STRIDE mapping with reasoning | `CWE_STRIDE` and `stride_for()` in `security_agent/models.py` hold the mapping, and each entry carries the reason the category applies. The report prints every category with its reason rather than only a letter. |
+| Severity and confidence with evidence | `adjust_severity()` and `adjust_confidence()` in `security_agent/analysis.py`: reachable request data on a route raises severity, a test file or an existing control lowers it, a second agreeing scanner raises confidence. The evidence block shows the flagged lines with line numbers and every scanner message. |
+| False-positive records, human approved and scoped | `security_agent/config/false_positives.json`. A record names the rule, the path pattern, the fingerprint of the flagged code, the approving reviewer and the date. The agent never writes a record: it writes proposals to `security_reports/false_positive_candidates.json`. Editing the flagged line changes its fingerprint, so the record stops matching and the finding comes back. |
+| Handle scanner errors gracefully | Every scanner returns a `ScannerOutcome` with a status of `ok`, `partial` or `failed`, the error text, and the files it did not cover. The report has a Scanner status table and a Not scanned section, and the limitations list repeats any scanner that did not run. |
+| Markdown and JSON reports | `security_agent/report.py` writes `<label>.md` and `<label>.json` (schema version 1.0, with the same findings in both). |
+| GitHub Actions on PR events with an artifact | `.github/workflows/security-review.yml` runs on `pull_request`, on pushes to `main` and on `workflow_dispatch`, writes the report into the job summary, uploads `security_reports/` with `actions/upload-artifact`, and posts one summary comment on pull requests. |
+| Human review, no automatic changes | The agent has no write path to the repository: no edit, no commit, no merge, no issue creation. `--fail-on` exists but is off by default, so a finding never blocks a merge until the team chooses that. Every finding carries a review status and stays open until a person records a decision. |
 
-The test suite (`tests/`) covers every confirmed finding. See `docs/evidence/pytest-main.txt` (the failing run on the starter) and `docs/evidence/pytest-v1.1-hardening.txt` (all pass).
+## What a finding looks like
 
-## Part 6. What we would still improve
+Each finding in the report carries: the finding id and title, the file and line range, severity and confidence, the category and CWE, the STRIDE categories with the reason for each, the evidence (the flagged lines plus every scanner message), the explanation of why the agent kept it, the potential impact, the recommended remediation, the agent's verdict, and the human review status.
 
-Rate limiting on login and flag submission, an audit log, a way for an admin to change roles, unique names for uploads, a CSP header, and HTTPS in any real deployment.
+## Saved runs
+
+`security_reports/` holds two runs:
+
+- `pr16-f04-file-path-traversal.md` and `.json`: pull request #16 in this repository (`fix/F04-file-path-traversal`, base `06e5fdb`, head `99a456a`). The change is small and correct, and the report shows the clean case: both scanners ran over the changed lines and found nothing.
+- `starter-application.md` and `.json`: the supplied starter application (`starter-vulnerable`, `06e5fdb`) reviewed as a newly added file, so every line is in scope. This run shows detection, correlation and STRIDE mapping on real vulnerable code: SQL injection in `login()` and `search()`, server-side template injection in `page()`, cross-site scripting in `search()`, the hardcoded session key, debug mode in the entry point, seven dependency advisories from pip-audit, and one likely false positive proposed for a reviewer.
+- `false_positive_candidates.json`: the proposals from that run. None is approved, so nothing is suppressed yet.
+
+## What the agent does not do
+
+It does not fix anything, and it is not a substitute for reading the change. It reviews the changed lines only, it reasons from patterns rather than running the application, and its scanner coverage is the coverage of the three tools it calls. A clean report means those tools found nothing on those lines.
