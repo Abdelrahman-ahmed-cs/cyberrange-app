@@ -23,6 +23,8 @@ Sources: `diagrams/dfd-level1.dot` (Graphviz) and `diagrams/dfd-level1.svg`, whi
 | A9 | Uploaded challenge files | Content and a write path into the server | D6 instance/uploads |
 | A10 | Application code and database file | Integrity of the whole system | Server disk |
 
+Role is the one asset the application never grants. In the starter the `/profile` handler writes whatever role is submitted (flow 16, F03); in the fixed code no route writes `users.role` at all. The admin and author accounts come from the demo seed in `setup()`, so a role is set out of band, not assigned through the application.
+
 ## Entry points
 
 | ID | Entry point | Caller | Auth needed |
@@ -65,6 +67,16 @@ D1 users. D2 teams and members. D3 challenges. D4 submissions and solves. D5 ann
 | 13 | Player | P6 | file name |
 | 14 | D6 | P6 | file bytes |
 | 15 | Player | P7 | API calls |
+| 16 | P2 | D1 | profile update |
+| 17 | P3 | D5 | announcements read |
+| 18 | P5 | D3 | challenge write |
+| 19 | P5 | D5 | announcement write |
+| 20 | P7 | D1 | user data read |
+| 21 | P7 | D3 | challenge data read |
+| 22 | P7 | D4 | submission data read |
+| 23 | P1 | Player | session cookie (signed) |
+
+Flows 1 to 15 are the request flows. Flows 16 to 23 are the reads and writes the same routes make on the stores, plus the signed cookie the server sends back. The threat model in `CyberRange.tm7` already carried all eight; they are numbered here so the tables below can point at them. Flow 11 appears twice because the author and the administrator reach P5 with different privileges.
 
 ## Trust boundaries
 
@@ -72,8 +84,8 @@ Two boundaries, not three. The role boundary (player, author, admin) sits inside
 
 | ID | Boundary | What crosses it | Main risks |
 |---|---|---|---|
-| TB1 | Browser and network to the Flask process | Every request, cookie and upload (flows 1, 3, 5, 8, 11, 13, 15) | Spoofing, injection, CSRF, forged cookies |
-| TB2 | Flask process to the data tier | SQL and file paths (flows 2, 4, 6, 7, 9, 10, 12, 14) | SQL injection, path traversal, overly broad queries, role checks that are missing or bypassable |
+| TB1 | Browser and network to the Flask process | Every request, cookie and upload (flows 1, 3, 5, 8, 11, 13, 15, 23) | Spoofing, injection, CSRF, forged cookies |
+| TB2 | Flask process to the data tier | SQL and file paths (flows 2, 4, 6, 7, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22) | SQL injection, path traversal, overly broad queries, role checks that are missing or bypassable |
 
 ## Threats by boundary and the findings they produced
 
@@ -86,9 +98,10 @@ Two boundaries, not three. The role boundary (player, author, admin) sits inside
 | TB2, flow 6 | Information disclosure via SQL injection in search | F02 |
 | TB1 flow 13, TB2 flow 14 | Information disclosure via path traversal | F04 |
 | TB2, flow 12 | Tampering via upload file name | F10 |
-| TB2 (role), flow 3 (/profile) | Elevation of privilege via role field | F03 |
-| TB2 (role), flows 5, 6, 15 | Information disclosure of drafts | F08 |
-| TB2 (role), flow 15 | Information disclosure of columns and other teams' data | F05, F06 |
+| TB2 (role), flow 16 (/profile) | Elevation of privilege via role field | F03 |
+| TB2 (role), flows 5, 6, 9, 21 | Information disclosure of drafts | F08 |
+| TB2 (role), flows 21, 22 | Information disclosure of columns and other teams' data | F05, F06 |
 | Flow 10 | Tampering with score | F07 |
 
 Risks noted but not fixed (accepted for a classroom build): no rate limiting on login or flag guessing, the demo passwords printed on the login page, `/logout` as a GET, no password reset, no audit log (Repudiation), and SQLite file permissions. See `03-microsoft-tmt.md` for the decisions.
+
