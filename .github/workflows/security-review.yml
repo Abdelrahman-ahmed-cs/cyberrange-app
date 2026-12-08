@@ -1,0 +1,66 @@
+name: Security review
+
+# Runs the review agent over the files a change touches. The job only reads:
+# it uploads the reports as an artifact and, on pull requests, leaves one
+# summary comment. Nothing is committed and a finding never blocks a merge on
+# its own, because every finding needs a human decision first.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: security-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the scanners
+        run: |
+          python -m pip install --upgrade pip
+          for tool in bandit semgrep pip-audit; do
+            python -m pip install "$tool" || echo "::warning::could not install $tool; the report will record that it did not run"
+          done
+
+      - name: Run the review agent
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=(--event "$GITHUB_EVENT_PATH" --out security_reports --label "run-${GITHUB_RUN_NUMBER}")
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then args+=(--comment); fi
+          python -m security_agent "${args[@]}"
+
+      - name: Add the report to the job summary
+        if: always()
+        run: |
+          report=$(ls -1t security_reports/*.md 2>/dev/null | head -n 1)
+          if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-review-${{ github.run_number }}
+          path: security_reports/
+          retention-days: 30
+          if-no-files-found: warn
