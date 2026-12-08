@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "note": "Human-approved false-positive records. A record only suppresses a finding when the rule, the path pattern and the code fingerprint all match, so editing the flagged line brings the finding back. The agent never adds a record here; it writes proposals to security_reports/false_positive_candidates.json and a reviewer copies the accepted ones in.",
+  "fields": {
+    "id": "short identifier used in the report",
+    "rule_id": "scanner rule or the category name",
+    "category": "finding category the record applies to",
+    "path": "glob for the file the record covers",
+    "fingerprint": "code fingerprint from the finding (16 hex characters)",
+    "approved_by": "name of the reviewer who approved it",
+    "approved_at": "date of the approval, YYYY-MM-DD",
+    "enabled": "true once the record is approved",
+    "scope_note": "what the record covers and why"
+  },
+  "records": []
+}
