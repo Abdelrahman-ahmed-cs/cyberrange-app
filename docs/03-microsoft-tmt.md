@@ -12,7 +12,8 @@ Use the default template, and draw the same Level 1 DFD as `diagrams/dfd-level1.
 - Processes: P1 Authentication and session, P2 Profile and teams, P3 Browse and search, P4 Flag submission and scoring, P5 Content management, P6 File delivery, P7 JSON API.
 - Data stores: D1 users, D2 teams and members, D3 challenges, D4 submissions and solves, D5 announcements, D6 uploads folder.
 - Trust boundaries: TB1 (browser to Flask process), TB2 (Flask process to data tier). Draw the role boundary as a note on P5 and P7.
-- Flows: the 15 flows in `01-threat-model.md`, each marked HTTP and, where the app sends a cookie, with authentication set.
+- Names in the picture: the drawing labels TB1 as "Flask application", TB2 as "Local data tier" and D6 as "Challenge files (instance/uploads)". Those are short labels for the elements above. The model keeps the longer names, so the `.tm7` and its exported report still read "TB1 Browser and network to the Flask process", "TB2 Flask process to the data tier" and "D6 uploads folder".
+- Flows: the 23 flows in `01-threat-model.md`, each marked HTTP and, where the app sends a cookie, with authentication set. Flow 11 is drawn twice, once for the author and once for the administrator. Flows 16 to 23 are the supplemental flows the model already carried: profile update, announcements read, challenge write, announcement write, the three API reads, and the session cookie.
 
 ## Threats the tool is expected to produce, and our decision
 
@@ -60,3 +61,4 @@ The tool works from the shapes in the diagram. It cannot see these:
 3. Run Analysis View and export the report.
 4. For each generated threat, set the status (Not started, Needs investigation, Not applicable, Mitigated) and write the justification from the table. Add the missed threats above as custom threats.
 5. Save as `docs/diagrams/CyberRange.tm7` and export the HTML report as `docs/diagrams/CyberRange-tmt-report.htm`. Both are committed in this repo.
+
