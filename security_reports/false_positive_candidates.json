@@ -1,0 +1,19 @@
+{
+  "note": "Proposals only. A reviewer approves a record before it suppresses anything.",
+  "candidates": [
+    {
+      "id": "FP-016",
+      "status": "pending human approval",
+      "rule_id": "B101",
+      "category": "unclassified",
+      "path": "tests/conftest.py",
+      "fingerprint": "aa5cf7819aec98ab",
+      "finding": "SEC-016",
+      "reason_from_agent": "the line is in a test file and the scanner rated it low",
+      "approved_by": null,
+      "approved_at": null,
+      "enabled": false,
+      "how_to_approve": "A reviewer who agrees with the reason copies this entry into security_agent/config/false_positives.json, fills approved_by and approved_at (YYYY-MM-DD) and sets enabled to true."
+    }
+  ]
+}
