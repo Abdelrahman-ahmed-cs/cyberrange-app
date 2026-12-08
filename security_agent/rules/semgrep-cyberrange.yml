@@ -1,0 +1,199 @@
+# Rules the security review agent always runs, with or without network access.
+# They are written for the Flask/SQLite shape of this application and stay
+# deliberately narrow so a hit is worth a reviewer's time.
+rules:
+  - id: cyberrange.sql-string-format
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL statement built with string formatting or concatenation. A caller who controls the
+      value changes the query; pass the value as a bound parameter instead.
+    metadata:
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: "A03:2021 Injection"
+      confidence: HIGH
+      impact: HIGH
+      category: security
+      shortDescription: SQL built by string formatting
+    patterns:
+      - pattern-either:
+          - pattern: $CONN.execute("..." % ...)
+          - pattern: $CONN.execute("..." + ...)
+          - pattern: $CONN.execute(f"...")
+          - pattern: $CONN.execute("...".format(...))
+          - pattern: |
+              $SQL = "..." % ...
+              ...
+              $CONN.execute($SQL)
+          - pattern: |
+              $SQL = f"..."
+              ...
+              $CONN.execute($SQL)
+          - pattern: |
+              $SQL = "..." + ...
+              ...
+              $CONN.execute($SQL)
+          - pattern: |
+              $SQL = "...".format(...)
+              ...
+              $CONN.execute($SQL)
+
+  - id: cyberrange.flask-debug-run
+    languages: [python]
+    severity: WARNING
+    message: >-
+      The development server runs with debug enabled. The interactive debugger can execute code
+      and exposes tracebacks.
+    metadata:
+      cwe: ["CWE-489: Active Debug Code", "CWE-94: Improper Control of Generation of Code"]
+      confidence: HIGH
+      impact: MEDIUM
+      category: security
+      shortDescription: Flask debug mode enabled
+    pattern: $APP.run(..., debug=True, ...)
+
+  - id: cyberrange.secret-default-in-source
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A secret key falls back to a value written in the source. Anyone with the code can sign
+      sessions with it.
+    metadata:
+      cwe: ["CWE-798: Use of Hard-coded Credentials"]
+      confidence: HIGH
+      impact: HIGH
+      category: security
+      shortDescription: Hardcoded fallback secret
+    patterns:
+      - pattern-either:
+          - pattern: $CONFIG["SECRET_KEY"] = os.environ.get(..., "...")
+          - pattern: $CONFIG["SECRET_KEY"] = os.getenv(..., "...")
+          - pattern: $APP.secret_key = "..."
+          - pattern: $APP.config["SECRET_KEY"] = "..."
+
+  - id: cyberrange.template-from-request
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Template source is built from a request value, which allows server-side template injection.
+    metadata:
+      cwe: ["CWE-94: Improper Control of Generation of Code"]
+      confidence: HIGH
+      impact: HIGH
+      category: security
+      shortDescription: Template source from request data
+    patterns:
+      - pattern-either:
+          - pattern: render_template_string($REQ, ...)
+          - pattern: $TEMPLATE.render($REQ, ...)
+      - pattern-not: render_template_string("...", ...)
+
+  - id: cyberrange.path-join-from-request
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A filesystem path is joined with a value that comes from the request. Without a containment
+      check the value can walk out of the folder.
+    metadata:
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory"]
+      confidence: MEDIUM
+      impact: HIGH
+      category: security
+      shortDescription: Path built from request data
+    patterns:
+      - pattern-either:
+          - pattern: os.path.join(..., request.$ANY, ...)
+          - pattern: |
+              $NAME = request.$ANY
+              ...
+              os.path.join(..., $NAME, ...)
+          - pattern: |
+              $NAME = request.$ANY
+              ...
+              open(os.path.join(..., $NAME), ...)
+
+  - id: cyberrange.upload-name-from-request
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An uploaded file is saved under the name the client supplied. The name can contain path
+      separators or an extension the server will execute.
+    metadata:
+      cwe: ["CWE-434: Unrestricted Upload of File with Dangerous Type"]
+      confidence: MEDIUM
+      impact: HIGH
+      category: security
+      shortDescription: Upload saved under the client file name
+    patterns:
+      - pattern: |
+          $FILE = request.files[...]
+          ...
+          $NAME = $FILE.filename
+          ...
+          $FILE.save(os.path.join(..., $NAME))
+
+  - id: cyberrange.raw-html-response
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Response body marked safe bypasses escaping. If any part of it comes from a user, the page
+      carries script from that user.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation"]
+      confidence: LOW
+      impact: MEDIUM
+      category: security
+      shortDescription: Unescaped HTML response
+    patterns:
+      - pattern-either:
+          - pattern: Markup($BODY)
+          - pattern: "{{ $BODY|safe }}"
+
+  - id: cyberrange.subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A subprocess runs with shell=True. Any caller-influenced part of the command becomes shell
+      syntax.
+    metadata:
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"]
+      confidence: HIGH
+      impact: HIGH
+      category: security
+      shortDescription: shell=True in subprocess call
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run(..., shell=True, ...)
+          - pattern: subprocess.call(..., shell=True, ...)
+          - pattern: subprocess.Popen(..., shell=True, ...)
+          - pattern: os.system(...)
+
+  - id: cyberrange.eval-or-exec
+    languages: [python]
+    severity: ERROR
+    message: >-
+      eval/exec on a value that may come from a request runs supplied text as code.
+    metadata:
+      cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"]
+      confidence: MEDIUM
+      impact: HIGH
+      category: security
+      shortDescription: Dynamic code evaluation
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: cyberrange.weak-hash
+    languages: [python]
+    severity: WARNING
+    message: >-
+      MD5 or SHA1 is used for a security decision. Both are fast enough to attack at scale.
+    metadata:
+      cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"]
+      confidence: MEDIUM
+      impact: MEDIUM
+      category: security
+      shortDescription: Weak digest
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
