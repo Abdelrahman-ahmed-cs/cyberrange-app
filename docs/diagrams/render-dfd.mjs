@@ -38,7 +38,7 @@ const processes = [
   {
     id: 'P5', title: 'Content management', routes: ['/manage  /manage/new', '/manage/announcement'],
     note: 'Author and administrator only',
-    browser: [['author', '11a · Challenge, flag, file, announcement'], ['admin', '11b · Challenge, flag, file, announcement']],
+    browser: [['author', '11a · Content and flags'], ['admin', '11b · Content and flags']],
     data: [['D6', '12 · Save upload'], ['D3', '18 · Write challenge', null, 'supp'], ['D5', '19 · Write announcement', null, 'supp']],
   },
   {
