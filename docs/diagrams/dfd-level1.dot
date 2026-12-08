@@ -1,14 +1,14 @@
 digraph DFD {
-  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
+  rankdir=LR; ranksep=0.75; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=9];
   labelloc=t; fontsize=12;
-  label="CyberRange Level 1 DFD\nTwo trust boundaries. TB1 is crossed where a request leaves the browser zone and enters the Flask process (flows 1, 3, 5, 8, 11, 13, 15).\nTB2 is crossed where the Flask process reaches the data tier (flows 2, 4, 6, 7, 9, 10, 12, 14).\nRed dashed boxes are zones. The role boundary is a note on P5 and P7, not a third boundary.";
+  label="CyberRange Level 1 DFD\nTwo trust boundaries. TB1 is crossed where a request leaves the browser zone and enters the Flask process (flows 1, 3, 5, 8, 11, 13, 15, 23).\nTB2 is crossed where the Flask process reaches the data tier (flows 2, 4, 6, 7, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22).\nRed dashed boxes are zones. The role boundary is a note on P5 and P7, not a third boundary. Flows 16 to 23 are the supplemental flows.";
 
-  subgraph cluster_zone1 { label="Untrusted zone:\ninternet and user browsers"; style="dashed"; color=red; fontcolor=red; margin=14;
+  subgraph cluster_zone1 { label="Untrusted zone:\ninternet and\nuser browsers"; style="dashed"; color=red; fontcolor=red; margin=30;
     player [label="Player\n(browser)", shape=box];
     author [label="Challenge author\n(browser)", shape=box];
     admin  [label="Administrator\n(browser)", shape=box];
   }
-  subgraph cluster_zone2 { label="Trusted zone: Flask application process (enforces access control)"; style="dashed"; color=red; fontcolor=red; margin=14;
+  subgraph cluster_zone2 { label="Trusted zone:\nFlask application process\n(enforces access control)"; style="dashed"; color=red; fontcolor=red; margin=14;
     p1 [label="P1 Authentication\nand session\n/register /login /logout", shape=ellipse];
     p2 [label="P2 Profile and teams\n/profile /team/*", shape=ellipse];
     p3 [label="P3 Browse and search\n/dashboard /competition /challenge\n/search /leaderboard", shape=ellipse];
@@ -17,7 +17,7 @@ digraph DFD {
     p6 [label="P6 File delivery\n/challenge-file/<name>", shape=ellipse];
     p7 [label="P7 JSON API\n/api/me /api/challenge\n/api/team/<id>/activity\nrole: object-level checks per request", shape=ellipse];
   }
-  subgraph cluster_zone3 { label="Trusted zone: data tier on the server disk"; style="dashed"; color=red; fontcolor=red; margin=14;
+  subgraph cluster_zone3 { label="Trusted zone:\ndata tier on the\nserver disk"; style="dashed"; color=red; fontcolor=red; margin=14;
     d1 [label="D1 users\n(password_hash, role)", shape=cylinder];
     d2 [label="D2 teams, members\n(invite_code)", shape=cylinder];
     d3 [label="D3 challenges\n(flag_hash, hint, is_published)", shape=cylinder];
@@ -26,11 +26,12 @@ digraph DFD {
     d6 [label="D6 instance/uploads\n(challenge files)", shape=cylinder];
   }
   player -> p1 [label="1 credentials"]; p1 -> d1 [label="2 lookup user, hash"];
-  player -> p2 [label="3 email, invite code"]; p2 -> d1; p2 -> d2 [label="4 membership"];
-  player -> p3 [label="5 page and search requests"]; p3 -> d3 [label="6 challenge rows"]; p3 -> d4 [label="7 scores"]; p3 -> d5;
+  player -> p2 [label="3 email, invite code"]; p2 -> d1 [label="16 profile update"]; p2 -> d2 [label="4 membership"];
+  player -> p3 [label="5 page and search requests"]; p3 -> d3 [label="6 challenge rows"]; p3 -> d4 [label="7 scores"]; p3 -> d5 [label="17 read announcements", labeldistance=2.2];
   player -> p4 [label="8 flag guess"]; p4 -> d3 [label="9 flag_hash check"]; p4 -> d4 [label="10 submission, solve"];
-  author -> p5 [label="11 challenge, flag, file, announcement"]; admin -> p5; p5 -> d3; p5 -> d5; p5 -> d6 [label="12 save upload"];
+  author -> p5 [label="11 challenge, flag, file, announcement (author)"]; admin -> p5 [label="11 as administrator"];
+  p5 -> d3 [label="18 write challenge", labeldistance=2.2]; p5 -> d5 [label="19 write announcement", labeldistance=2.2]; p5 -> d6 [label="12 save upload"];
   player -> p6 [label="13 file name"]; d6 -> p6 [label="14 file bytes"];
-  player -> p7 [label="15 API calls"]; p7 -> d1; p7 -> d3; p7 -> d4;
-  p1 -> player [label="session cookie", style=dotted];
+  player -> p7 [label="15 API calls"]; p7 -> d1 [label="20 read users"]; p7 -> d3 [label="21 read challenges"]; p7 -> d4 [label="22 read submissions"];
+  p1 -> player [label="23 session cookie", style=dotted];
 }
