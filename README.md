@@ -1,65 +1,99 @@
-# CyberRange: hardened build (main)
+# CyberRange
 
-A small Flask and SQLite platform for running CTF competitions: players register, join teams, solve challenges and see a leaderboard; authors publish challenges and files; administrators manage the competition. This branch (main) holds the fixed application: the twelve weaknesses found in the supplied starter are fixed, with regression tests, CI, and documentation. The original vulnerable starter is kept as the tag `starter-vulnerable` (commit `06e5fdb`). The twelve fixes remain on the `fix/F01-...` to `fix/F12-...` branches and on `v1.1-hardening`, with pull requests #13 to #25.
+CyberRange is a Flask and SQLite capture-the-flag platform. This repository documents the product security review of the TA-provided starter and contains the hardened classroom build on `main`.
 
-**Run locally only.** Use localhost or an isolated VM.
+[Assignment checklist](requirements.md) · [Threat model](docs/01-threat-model.md) · [Findings](docs/02-findings.md) · [Evidence index](docs/evidence/README.md) · [GitHub workflow](docs/05-github-workflow.md)
 
-## Setup
+[![Level 1 data flow diagram showing the browser actors, Flask processes, data stores, and two trust boundaries](docs/diagrams/dfd-level1.svg)](docs/01-threat-model.md#level-1-data-flow-diagram)
 
-Python 3.10 or newer.
+## Review at a glance
 
-```bash
+| Deliverable | Where to look |
+| --- | --- |
+| Threat model | [Assets, entry points and data flows](docs/01-threat-model.md) · [Microsoft TMT review](docs/03-microsoft-tmt.md) |
+| Security findings | [12 prioritized findings and fixes](docs/02-findings.md) · [Before-and-after evidence](docs/evidence/README.md) |
+| Regression tests and CI | [Test suite](tests/) · [GitHub Actions](.github/workflows/tests.yml) · [Verified run on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) |
+| Team and submission | [Team responsibilities](docs/06-team-roles.md) · [Agent challenge status](docs/07-agent-challenge-status.md) |
+
+## Run locally
+
+Use Python 3.10 or newer and open [http://127.0.0.1:5000](http://127.0.0.1:5000). The app shows the seeded classroom accounts on its login page. SQLite is initialized on the first request.
+
+**Windows PowerShell**
+
+```powershell
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
 ```
 
-Open http://127.0.0.1:5000. The SQLite database is created on first request.
-
-Configuration: set `SECRET_KEY` in the environment. If it is not set, a random key is generated at every start, which signs everyone out on restart and does not work with several worker processes. Debug mode is off unless `FLASK_DEBUG=1`.
-
-## Demo accounts
-
-| Username | Password | Role |
-|---|---|---|
-| admin | AdminPass!2026 | admin |
-| maya | MayaPass!2026 | player |
-| omar | OmarPass!2026 | player |
-| sara | SaraPass!2026 | author |
-
-## Tests
+**macOS or Linux**
 
 ```bash
-python -m pytest -v
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
 ```
 
-31 tests, one file per weakness (`tests/test_F01_...` to `tests/test_F12_...`) plus the starter smoke test. `tests/conftest.py` gives every test its own database and upload folder. The suite passes on `main` and on `v1.1-hardening`. The saved runs below were captured while `main` still held the starter, so the first one is the failing run against it:
+Use the same environment to run `python -m pytest -q` against the hardened build. Set `SECRET_KEY` in the environment if sessions need to survive restarts. Use localhost or an isolated classroom VM.
 
-- `docs/evidence/pytest-main.txt`
-- `docs/evidence/pytest-v1.1-hardening.txt`
+## Repository history
 
-## What is in the repo
+`main` contains the hardened application. The original starter is archived as the `starter-vulnerable` tag (`06e5fdb`). The twelve fix branches and the integrated `v1.1-hardening` branch are documented in the [GitHub workflow](docs/05-github-workflow.md). The [threat model](docs/01-threat-model.md#threats-by-boundary-and-the-findings-they-produced) records the accepted classroom limitations.
 
-| Path | Content |
-|---|---|
-| `app.py` | The application (fixed; the vulnerable starter is the tag `starter-vulnerable`) |
-| `tests/` | Regression suite |
-| `.github/workflows/tests.yml` | Runs pytest on every push and pull request |
-| `docs/01-threat-model.md` | Threat model with the Level 1 DFD (`docs/diagrams/`) |
-| `docs/02-findings.md` | The 12 findings |
-| `docs/03-microsoft-tmt.md` | Threat Modeling Tool content and decisions (the reviewed `.tm7` and its exported report are in `docs/diagrams/`) |
-| `docs/04-validation-guide.md` | How to reproduce and verify |
-| `docs/05-github-workflow.md` | Branches, issues, pull requests, merge order |
-| `docs/06-team-roles.md` | Roles and who owns each |
-| `docs/07-agent-challenge-status.md` | Status of the agent challenge file |
-| `docs/github/` | Issue and pull request text and a review comment for each fix |
-| `docs/evidence/` | pytest runs, exploit replays, review-check output, screenshots |
-| `scripts/` | `demo_exploits.py`, `review_checks.py`, `capture_screenshots.py` |
-| `AGENT_CHALLENGE.md` | The review challenge and our answer |
-| `requirements.md` | The assignment requirements, restated from the PDF |
+## Security review agent
 
-Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplied, so it is not in this repo. `requirements.md` restates the assignment from the PDF instead. `AGENT_CHALLENGE.md` was also missing from the supplied ZIP; ours is a reconstruction (see `docs/07-agent-challenge-status.md`).
+`security_agent/` reviews a pull request and writes a report. It looks only at the files and lines the change touches, runs bandit, semgrep (a bundled ruleset plus the registry pack when the network allows it) and pip-audit, folds their output into one finding format, merges the findings that describe the same line, checks each one against the code around it, maps it to STRIDE with the reason, and writes `security_reports/<label>.md` and `security_reports/<label>.json`.
+
+It never edits code. Every finding is a proposal and stays open until a reviewer records a decision.
+
+### Setup
+
+```bash
+python -m pip install bandit semgrep pip-audit
+```
+
+The agent itself uses the standard library only. The three scanners are separate programs it calls, and it reports which of them did not run instead of failing silently.
+
+### Run it
+
+Against a branch range:
+
+```bash
+python -m security_agent --base origin/main --head HEAD --out security_reports --label pr-check
+```
+
+Inside GitHub Actions the range comes from the event payload:
+
+```bash
+python -m security_agent --event "$GITHUB_EVENT_PATH" --out security_reports
+```
+
+Other options: `--diff-file` reviews a saved patch, `--no-semgrep-registry` keeps semgrep offline, `--fail-on high` turns the report into a gate (off by default, because a finding needs a person first), and `--comment` posts the summary on the pull request.
+
+`.github/workflows/security-review.yml` runs the agent on every pull request and on pushes to `main`, writes the report into the job summary and uploads `security_reports/` as an artifact. The job only reads: it needs `contents: read` and `pull-requests: write`, and it never pushes.
+
+### False positives
+
+A false positive is closed by a record in `security_agent/config/false_positives.json`: the rule, the path pattern, the code fingerprint, the reviewer's name and the date. The agent only writes proposals to `security_reports/false_positive_candidates.json`. Because a record is tied to the fingerprint of the flagged line, editing that line brings the finding back.
+
+### Limitations
+
+- Only the changed lines are reviewed. A weakness on an unchanged line of the same file is out of scope by design.
+- Coverage is what the rules cover. A clean report means these three tools found nothing on those lines, not that the change is safe.
+- The contextual check is pattern based: it looks for request data, route decorators and known controls in the enclosing block. "Likely false positive" is a proposal, never a decision.
+- pip-audit reports advisories without a severity, so those findings start at Medium.
+- The agent does not edit, commit, merge or close anything by itself.
+
+### How a reviewer uses the report
+
+1. Start with the summary and the scanner status. A scanner that failed means that check did not happen on this change.
+2. Read each open finding. The location, the evidence, the STRIDE reason, the impact and the remediation are on the finding.
+3. Decide accept, reject as a false positive, or defer, and record the decision on the pull request.
+4. An accepted finding becomes an issue or a fix branch and is reviewed like any other change.
+5. A rejection becomes a record in `security_agent/config/false_positives.json` with your name and the date.
+
+The saved runs in `security_reports/` show what the output looks like, and `AGENT_CHALLENGE.md` maps each requirement of the challenge to where it is met.
 
 ## Findings
 
@@ -90,3 +124,5 @@ Order and reasons: injection, privilege and file-read fixes (F01 to F04) go firs
 ## Known limits
 
 No rate limiting on login or flag submission, no audit log, `/logout` is a GET, uploaded files with the same name overwrite each other, and the login page still prints the demo accounts. These are listed in `docs/01-threat-model.md` as accepted for a classroom build.
+
+Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplied, so it is not in this repo. `requirements.md` restates the assignment from the PDF instead. `AGENT_CHALLENGE.md` was not in the supplied ZIP either; the instructor published the original in the course folder on 6 December 2026, and that text is now the file in this repo with our answers below it (see `docs/07-agent-challenge-status.md`).
