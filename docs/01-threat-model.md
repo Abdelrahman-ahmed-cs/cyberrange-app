@@ -27,6 +27,8 @@ From the repository root, regenerate the export with `node docs/diagrams/render-
 | A9 | Uploaded challenge files | Content and a write path into the server | D6 instance/uploads |
 | A10 | Application code and database file | Integrity of the whole system | Server disk |
 
+Role is the one asset the application never grants. In the starter the `/profile` handler writes whatever role is submitted (flow 16, F03); in the fixed code no route writes `users.role` at all. The admin and author accounts come from the demo seed in `setup()`, so a role is set out of band, not assigned through the application.
+
 ## Entry points
 
 | ID | Entry point | Caller | Auth needed |
@@ -64,25 +66,22 @@ D1 users. D2 teams and members. D3 challenges. D4 submissions and solves. D5 ann
 | 8 | Player | P4 | flag guess |
 | 9 | P4 | D3 | flag hash check |
 | 10 | P4 | D4 | submission, solve |
-| 11 | Challenge author | P5 | challenge, flag, file, announcement |
-| 11 | Administrator | P5 | challenge, flag, file, announcement |
+| 11a | Challenge author | P5 | challenge, flag, file, announcement |
+| 11b | Administrator | P5 | challenge, flag, file, announcement |
 | 12 | P5 | D6 | uploaded file |
 | 13 | Player | P6 | file name |
 | 14 | D6 | P6 | file bytes |
 | 15 | Player | P7 | API calls |
+| 16 | P2 | D1 | profile update |
+| 17 | P3 | D5 | announcements read |
+| 18 | P5 | D3 | challenge write |
+| 19 | P5 | D5 | announcement write |
+| 20 | P7 | D1 | user data read |
+| 21 | P7 | D3 | challenge data read |
+| 22 | P7 | D4 | submission data read |
+| 23 | P1 | Player | session cookie (signed) |
 
-The eight dotted flows complete the 24 flow entries in the saved Microsoft TMT model.
-
-| From | To | Data |
-| --- | --- | --- |
-| P2 | D1 | Profile update |
-| P3 | D5 | Announcement read |
-| P5 | D3 | Challenge write |
-| P5 | D5 | Announcement write |
-| P7 | D1 | API user read |
-| P7 | D3 | API challenge read |
-| P7 | D4 | API submission read |
-| P1 | Player | Session cookie |
+Flows 1 to 15 are the request flows. Flows 16 to 23 are the reads and writes the same routes make on the stores, plus the signed cookie the server sends back. They are the eight dotted flows in the picture, and they complete the 24 flow entries in the saved Microsoft TMT model. Flow 11 is drawn twice, as 11a for the author and 11b for the administrator, because the two reach P5 with different privileges.
 
 The DFD and TMT model focus on security-relevant paths. The application also reads the SQLite `competitions` table for the dashboard and competition page.
 
@@ -92,8 +91,8 @@ The Flask process enforces role and object-level authorization at its endpoints.
 
 | ID | Boundary | What crosses it | Main risks |
 | --- | --- | --- | --- |
-| TB1 | Browser to Flask process | Requests, cookies and uploads (1, 3, 5, 8, 11, 13, 15), plus the session cookie response | Spoofing, injection, CSRF, forged cookies |
-| TB2 | Flask process to local data tier | SQL and file operations (2, 4, 6, 7, 9, 10, 12, 14), plus the supplementary reads and writes | SQL injection, path traversal, overbroad queries and missing access checks |
+| TB1 | Browser to Flask process | Requests, cookies and uploads (flows 1, 3, 5, 8, 11a, 11b, 13, 15) and the signed session cookie (flow 23) | Spoofing, injection, CSRF, forged cookies |
+| TB2 | Flask process to local data tier | SQL and file operations (flows 2, 4, 6, 7, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22) | SQL injection, path traversal, overbroad queries and missing access checks |
 
 ## Threats by boundary and the findings they produced
 
@@ -106,9 +105,9 @@ The Flask process enforces role and object-level authorization at its endpoints.
 | TB2, flow 6 | Information disclosure via SQL injection in search | F02 |
 | TB1 flow 13, TB2 flow 14 | Information disclosure via path traversal | F04 |
 | TB2, flow 12 | Tampering via upload file name | F10 |
-| TB2 (role), flow 3 (/profile) | Elevation of privilege via role field | F03 |
-| TB2 (role), flows 5, 6, 15 | Information disclosure of drafts | F08 |
-| TB2 (role), flow 15 | Information disclosure of columns and other teams' data | F05, F06 |
+| TB2 (role), flow 16 (/profile) | Elevation of privilege via role field | F03 |
+| TB2 (role), flows 5, 6, 9, 21 | Information disclosure of drafts | F08 |
+| TB2 (role), flows 21, 22 | Information disclosure of columns and other teams' data | F05, F06 |
 | Flow 10 | Tampering with score | F07 |
 
 Risks noted but not fixed (accepted for a classroom build): no rate limiting on login or flag guessing, the demo passwords printed on the login page, `/logout` as a GET, no password reset, no audit log (Repudiation), and SQLite file permissions. See `03-microsoft-tmt.md` for the decisions.
