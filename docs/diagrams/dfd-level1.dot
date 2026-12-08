@@ -55,20 +55,21 @@ digraph DFD {
   player -> p4 [label="8  Flag guess"];
   p4 -> d3 [label="9  Flag hash check"];
   p4 -> d4 [label="10  Submission and solve"];
-  author -> p5 [label="11  Content and flags"];
-  admin -> p5 [label="11  Content and flags"];
+  author -> p5 [label="11a  Content and flags"];
+  admin -> p5 [label="11b  Content and flags"];
   p5 -> d6 [label="12  Save upload"];
   player -> p6 [label="13  Filename"];
   p6 -> d6 [label="14  File bytes", dir=back];
   player -> p7 [label="15  API requests"];
 
   edge [color="#738b96", style=dotted, penwidth=1.1, arrowsize=.56, constraint=false];
-  p2 -> d1 [tooltip="Profile update"];
-  p3 -> d5 [tooltip="Announcement read"];
-  p5 -> d3 [tooltip="Challenge write"];
-  p5 -> d5 [tooltip="Announcement write"];
-  p7 -> d1 [tooltip="API user read"];
-  p7 -> d3 [tooltip="API challenge read"];
-  p7 -> d4 [tooltip="API submission read"];
-  p1 -> player [tooltip="Session cookie"];
+  p2 -> d1 [label="16  Profile update", tooltip="Profile update"];
+  p3 -> d5 [label="17  Announcement read", tooltip="Announcement read"];
+  p5 -> d3 [label="18  Challenge write", tooltip="Challenge write"];
+  p5 -> d5 [label="19  Announcement write", tooltip="Announcement write"];
+  p7 -> d1 [label="20  API user read", tooltip="API user read"];
+  p7 -> d3 [label="21  API challenge read", tooltip="API challenge read"];
+  p7 -> d4 [label="22  API submission read", tooltip="API submission read"];
+  p1 -> player [label="23  Session cookie", tooltip="Session cookie"];
 }
+
