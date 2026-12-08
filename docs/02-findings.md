@@ -125,7 +125,7 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 2. POST /profile with email=omar@cyberrange.local and role=admin.
 3. GET /manage returns 200. Before the post it returned 403.
 
-**Expected behaviour:** A player cannot change role. Role is set only by an administrator.
+**Expected behaviour:** A player cannot change role. No request path sets a role: the admin and author accounts come from the demo seed in `setup()`, and the fixed `/profile` handler writes only the email.
 
 **Actual behaviour in the starter:** The handler writes any submitted role value into users.role, and the profile page even renders a role input.
 
@@ -513,3 +513,4 @@ Findings that go beyond the usual injection and XSS topics (design, logic and ac
 **Regression test:** tests/test_F12_secret_and_debug.py (forged cookie rejected, key differs from default, cookie flags, no debug=True in source)
 
 **Branch:** `fix/F12-secret-and-debug`. Issue and PR text: `docs/github/F12-issue.md`, `docs/github/F12-pr.md`.
+
