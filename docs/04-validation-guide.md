@@ -15,7 +15,7 @@ pip install -r requirements.txt
 ```bash
 # fixed code (main)
 git checkout main
-python -m pytest -v                       # expect all tests to pass (31)
+python -m pytest -v                       # expect 44 passed
 
 # original vulnerable starter (tag starter-vulnerable, commit 06e5fdb), with the same tests
 git checkout starter-vulnerable
@@ -24,7 +24,7 @@ python -m pytest -v                       # expect failures in every F01 to F12 
 git clean -fd tests                       # remove the copied test files
 ```
 
-Saved outputs: `docs/evidence/pytest-main.txt` and `docs/evidence/pytest-v1.1-hardening.txt`. Each test uses its own database and upload folder (`tests/conftest.py`).
+Saved outputs: `docs/evidence/pytest-main.txt` and `docs/evidence/pytest-v1.1-hardening.txt`. Read the names carefully. `pytest-main.txt` was captured while `main` still held the starter, so it is the starter run: 22 failed, 9 passed, from before the review agent's tests existed. `pytest-v1.1-hardening.txt` is the same suite on the fixed code: 31 passed. Neither file is a run against today's `main`. The suite is now 44 tests, the 31 below plus 13 for the review agent, and all 44 pass on `main`. Each test uses its own database and upload folder (`tests/conftest.py`).
 
 ## 2. Replay the attacks against a running server
 
@@ -34,7 +34,7 @@ python -c "import app; app.app.run(port=5001)" &
 python scripts/demo_exploits.py http://127.0.0.1:5001 "$(pwd)"
 ```
 
-`scripts/` is not in the starter, so copy it out from `main` first (`git checkout main -- scripts`). Expected on the starter: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, `docs/evidence/exploits-on-v1.1-hardening.txt`.
+`scripts/` is not in the starter, so copy it out from `main` first (`git checkout main -- scripts`). Expected on the starter: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, which is the starter run, captured while `main` still held the starter, and `docs/evidence/exploits-on-v1.1-hardening.txt`, the fixed code.
 
 ## 3. Manual checks in a browser (at least five findings)
 
