@@ -1,6 +1,6 @@
 # 05 GitHub workflow
 
-The private GitHub repository contains 12 closed issues and 12 merged fix pull requests. Issue numbers match the finding numbers (F01 is issue #1). Fixes are PRs #13–#24 and the docs/CI integration is PR #25.
+The private GitHub repository contains 12 closed issues and 12 merged fix pull requests. Issue numbers match the finding numbers (F01 is issue #1). Fixes are PRs #13–#24 and the docs/CI integration is PR #25. PR #26 merged the submission polish: the README evidence index, the reworked Level 1 DFD with its generator, and the docs/05, docs/06, docs/evidence and docs/github updates.
 
 ## Branch model
 
@@ -44,5 +44,5 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 The current [workflow](../.github/workflows/tests.yml) runs `python -m pytest -q` on push and pull request with Python 3.12.
 
-- The [verified push on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) reported 31 passing tests.
+- The [verified push on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) reported 31 passing tests at the time. The suite is now 44: those 31 plus 13 for the review agent. The latest run on `main`, [#153](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/48078692931), is green.
 - The [docs and CI pull request run](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47126883529) passed. The historical fix PR checks failed under the earlier workflow. The module invocation in the current workflow puts the repository root on the Python import path.
