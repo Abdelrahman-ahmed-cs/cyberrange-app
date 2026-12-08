@@ -12,5 +12,17 @@
     "enabled": "true once the record is approved",
     "scope_note": "what the record covers and why"
   },
-  "records": []
+  "records": [
+    {
+      "id": "FP-016",
+      "rule_id": "B101",
+      "category": "unclassified",
+      "path": "tests/*",
+      "fingerprint": "aa5cf7819aec98ab",
+      "approved_by": "Ahmed Mohamed Saad",
+      "approved_at": "2026-12-08",
+      "enabled": true,
+      "scope_note": "Bandit B101 assert_used fires on pytest assertions, which are how these tests state what they expect; the rule is meant for application code. The record is limited to the tests directory and to this exact line, so an assert in application code, or a different line in a test, is still reported."
+    }
+  ]
 }
