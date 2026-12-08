@@ -39,6 +39,60 @@ python -m pytest -v
 - `docs/evidence/pytest-main.txt`
 - `docs/evidence/pytest-v1.1-hardening.txt`
 
+## Security review agent
+
+`security_agent/` reviews a pull request and writes a report. It looks only at the files and lines the change touches, runs bandit, semgrep (a bundled ruleset plus the registry pack when the network allows it) and pip-audit, folds their output into one finding format, merges the findings that describe the same line, checks each one against the code around it, maps it to STRIDE with the reason, and writes `security_reports/<label>.md` and `security_reports/<label>.json`.
+
+It never edits code. Every finding is a proposal and stays open until a reviewer records a decision.
+
+### Setup
+
+```bash
+python -m pip install bandit semgrep pip-audit
+```
+
+The agent itself uses the standard library only. The three scanners are separate programs it calls, and it reports which of them did not run instead of failing silently.
+
+### Run it
+
+Against a branch range:
+
+```bash
+python -m security_agent --base origin/main --head HEAD --out security_reports --label pr-check
+```
+
+Inside GitHub Actions the range comes from the event payload:
+
+```bash
+python -m security_agent --event "$GITHUB_EVENT_PATH" --out security_reports
+```
+
+Other options: `--diff-file` reviews a saved patch, `--no-semgrep-registry` keeps semgrep offline, `--fail-on high` turns the report into a gate (off by default, because a finding needs a person first), and `--comment` posts the summary on the pull request.
+
+`.github/workflows/security-review.yml` runs the agent on every pull request and on pushes to `main`, writes the report into the job summary and uploads `security_reports/` as an artifact. The job only reads: it needs `contents: read` and `pull-requests: write`, and it never pushes.
+
+### False positives
+
+A false positive is closed by a record in `security_agent/config/false_positives.json`: the rule, the path pattern, the code fingerprint, the reviewer's name and the date. The agent only writes proposals to `security_reports/false_positive_candidates.json`. Because a record is tied to the fingerprint of the flagged line, editing that line brings the finding back.
+
+### Limitations
+
+- Only the changed lines are reviewed. A weakness on an unchanged line of the same file is out of scope by design.
+- Coverage is what the rules cover. A clean report means these three tools found nothing on those lines, not that the change is safe.
+- The contextual check is pattern based: it looks for request data, route decorators and known controls in the enclosing block. "Likely false positive" is a proposal, never a decision.
+- pip-audit reports advisories without a severity, so those findings start at Medium.
+- The agent does not edit, commit, merge or close anything by itself.
+
+### How a reviewer uses the report
+
+1. Start with the summary and the scanner status. A scanner that failed means that check did not happen on this change.
+2. Read each open finding. The location, the evidence, the STRIDE reason, the impact and the remediation are on the finding.
+3. Decide accept, reject as a false positive, or defer, and record the decision on the pull request.
+4. An accepted finding becomes an issue or a fix branch and is reviewed like any other change.
+5. A rejection becomes a record in `security_agent/config/false_positives.json` with your name and the date.
+
+The saved runs in `security_reports/` show what the output looks like, and `AGENT_CHALLENGE.md` maps each requirement of the challenge to where it is met.
+
 ## What is in the repo
 
 | Path | Content |
@@ -46,6 +100,9 @@ python -m pytest -v
 | `app.py` | The application (fixed; the vulnerable starter is the tag `starter-vulnerable`) |
 | `tests/` | Regression suite |
 | `.github/workflows/tests.yml` | Runs pytest on every push and pull request |
+| `.github/workflows/security-review.yml` | Runs the review agent on every pull request and on pushes to `main`, and uploads the report as an artifact |
+| `security_agent/` | The review agent: change detection, scanners, correlation, contextual validation, STRIDE mapping, reports |
+| `security_reports/` | Saved reports from two runs, and the false-positive candidates from the second |
 | `docs/01-threat-model.md` | Threat model with the Level 1 DFD (`docs/diagrams/`) |
 | `docs/02-findings.md` | The 12 findings |
 | `docs/03-microsoft-tmt.md` | Threat Modeling Tool content and decisions (the reviewed `.tm7` and its exported report are in `docs/diagrams/`) |
@@ -59,7 +116,7 @@ python -m pytest -v
 | `AGENT_CHALLENGE.md` | The review challenge and our answer |
 | `requirements.md` | The assignment requirements, restated from the PDF |
 
-Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplied, so it is not in this repo. `requirements.md` restates the assignment from the PDF instead. `AGENT_CHALLENGE.md` was also missing from the supplied ZIP; ours is a reconstruction (see `docs/07-agent-challenge-status.md`).
+Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplied, so it is not in this repo. `requirements.md` restates the assignment from the PDF instead. `AGENT_CHALLENGE.md` was not in the supplied ZIP either; the instructor published the original in the course folder on 6 December 2026, and that text is now the file in this repo with our answers below it (see `docs/07-agent-challenge-status.md`).
 
 ## Findings
 
