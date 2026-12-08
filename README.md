@@ -126,4 +126,3 @@ Order and reasons: injection, privilege and file-read fixes (F01 to F04) go firs
 No rate limiting on login or flag submission, no audit log, `/logout` is a GET, uploaded files with the same name overwrite each other, and the login page still prints the demo accounts. These are listed in `docs/01-threat-model.md` as accepted for a classroom build.
 
 Note: the starter README refers to `PROJECT_BRIEF.md`. That file was not supplied, so it is not in this repo. `requirements.md` restates the assignment from the PDF instead. `AGENT_CHALLENGE.md` was not in the supplied ZIP either; the instructor published the original in the course folder on 6 December 2026, and that text is now the file in this repo with our answers below it (see `docs/07-agent-challenge-status.md`).
-
