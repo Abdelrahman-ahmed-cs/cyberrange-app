@@ -17,18 +17,18 @@ const stores = {
 const processes = [
   {
     id: 'P1', title: 'Authentication & session', routes: ['/register    /login    /logout'],
-    browser: [['player', '1 · Credentials'], ['player', 'Session cookie', 'return']],
+    browser: [['player', '1 · Credentials'], ['player', '23 · Session cookie', 'return', 'supp']],
     data: [['D1', '2 · User lookup and hash check']],
   },
   {
     id: 'P2', title: 'Profile & teams', routes: ['/profile    /team/*'],
     browser: [['player', '3 · Email and invite code']],
-    data: [['D2', '4 · Team membership'], ['D1', 'Profile update']],
+    data: [['D2', '4 · Team membership'], ['D1', '16 · Profile update', null, 'supp']],
   },
   {
     id: 'P3', title: 'Browse & search', routes: ['/dashboard  /competition  /challenge', '/search     /leaderboard'],
     browser: [['player', '5 · Browse and search requests']],
-    data: [['D3', '6 · Challenge rows'], ['D4', '7 · Scores'], ['D5', 'Read announcements']],
+    data: [['D3', '6 · Challenge rows'], ['D4', '7 · Scores'], ['D5', '17 · Read announcements', null, 'supp']],
   },
   {
     id: 'P4', title: 'Flag submission & scoring', routes: ['/submit/<id>'],
@@ -38,8 +38,8 @@ const processes = [
   {
     id: 'P5', title: 'Content management', routes: ['/manage  /manage/new', '/manage/announcement'],
     note: 'Author and administrator only',
-    browser: [['author', '11 · Challenge, flag, file, announcement'], ['admin', '11 · Challenge, flag, file, announcement']],
-    data: [['D6', '12 · Save upload'], ['D3', 'Write challenge'], ['D5', 'Write announcement']],
+    browser: [['author', '11a · Content and flags'], ['admin', '11b · Content and flags']],
+    data: [['D6', '12 · Save upload'], ['D3', '18 · Write challenge', null, 'supp'], ['D5', '19 · Write announcement', null, 'supp']],
   },
   {
     id: 'P6', title: 'File delivery', routes: ['/challenge-file/<name>'],
@@ -50,7 +50,7 @@ const processes = [
     id: 'P7', title: 'JSON API', routes: ['/api/me     /api/challenge/<id>', '/api/team/<id>/activity'],
     note: 'Object-level checks on each request',
     browser: [['player', '15 · API requests']],
-    data: [['D1', 'Read user data'], ['D3', 'Read challenge data'], ['D4', 'Read submission data']],
+    data: [['D1', '20 · Read user data', null, 'supp'], ['D3', '21 · Read challenge data', null, 'supp'], ['D4', '22 · Read submission data', null, 'supp']],
   },
 ];
 
@@ -67,8 +67,8 @@ const rect = (x, y, w, h, className, radius = 11) =>
   '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + radius + '" class="' + className + '"/>';
 const rule = (y) => '<path d="M 42 ' + y + ' H 1478" class="rule"/>';
 
-function flow(x1, x2, y, label, direction, leftNode, rightNode) {
-  const primary = /^\d/.test(label);
+function flow(x1, x2, y, label, direction, leftNode, rightNode, supp) {
+  const primary = !supp;
   const backwards = direction === 'return';
   const start = backwards ? x2 : x1;
   const end = backwards ? x1 : x2;
@@ -105,14 +105,14 @@ function processRow(process, index) {
   const dataYs = process.data.length === 1 ? [center] :
     process.data.length === 2 ? [center - 26, center + 26] : [center - 37, center, center + 37];
 
-  const left = process.browser.map(([key, label, direction], i) => {
+  const left = process.browser.map(([key, label, direction, supp], i) => {
     const y = browserYs[i];
     const node = sameActor ? (i === 0 ? actor(key, center, 75) : '') :
       actor(key, y, process.browser.length === 1 ? 54 : 34);
-    return node + flow(234, 499, y, label, direction, key, process.id);
+    return node + flow(234, 499, y, label, direction, key, process.id, supp);
   });
-  const right = process.data.map(([id, label, direction], i) =>
-    flow(902, 1220, dataYs[i], label, direction, process.id, id) + store(id, dataYs[i], process.data.length === 3));
+  const right = process.data.map(([id, label, direction, supp], i) =>
+    flow(902, 1220, dataYs[i], label, direction, process.id, id, supp) + store(id, dataYs[i], process.data.length === 3));
   const box = rect(499, top + 8, 403, 104, 'process-card') +
     rect(514, top + 19, 36, 23, 'process-id-chip', 5) +
     text(532, top + 35, process.id, 'process-id', 'text-anchor="middle"') +
@@ -174,3 +174,4 @@ const svg = [
 ].join('\n');
 
 writeFileSync(new URL('dfd-level1.svg', import.meta.url), svg + '\n', 'utf8');
+
