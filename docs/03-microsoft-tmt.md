@@ -20,7 +20,8 @@ The saved model follows the [Level 1 DFD](diagrams/dfd-level1.svg).
 - Processes: P1 Authentication and session, P2 Profile and teams, P3 Browse and search, P4 Flag submission and scoring, P5 Content management, P6 File delivery, P7 JSON API.
 - Data stores: D1 users, D2 teams and members, D3 challenges, D4 submissions and solves, D5 announcements, D6 uploads folder.
 - Trust boundaries: TB1 (browser to Flask process), TB2 (Flask process to data tier). Draw the role boundary as a note on P5 and P7.
-- Flows: the 24 flow entries documented in the [threat model](01-threat-model.md#data-flows), including separate content-management flows for authors and administrators.
+- Flows: the 24 flow entries documented in the [threat model](01-threat-model.md#data-flows), including separate content-management flows for authors and administrators. Flows 16 to 23 are the dotted flows in the picture.
+- Names in the picture: the drawing labels TB1 as "Flask application", TB2 as "Local data tier" and D6 as "Challenge files". Those are short labels for the elements above. The model keeps the longer names, so the `.tm7` and its exported report still read "TB1 Browser and network to the Flask process", "TB2 Flask process to the data tier" and "D6 uploads folder".
 
 ## Threat decisions by theme
 
