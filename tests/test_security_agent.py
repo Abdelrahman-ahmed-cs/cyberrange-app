@@ -207,3 +207,24 @@ def test_report_handles_a_clean_change():
     markdown = report.render_markdown(payload)
     assert "No open findings" in markdown
     assert "docs/a.md" in markdown
+
+
+def test_search_page_markup_format_is_not_actionable_xss():
+    """search() builds its HTML with Markup(...).format(), which escapes the query."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "app.py"), encoding="utf-8") as handle:
+        lines = handle.read().splitlines()
+    line = next(number for number, text in enumerate(lines, 1) if 'Markup("<h1>Search</h1>' in text)
+
+    finding = Finding(path="app.py", start_line=line, end_line=line,
+                      category="cross-site-scripting", cwes=["CWE-79"])
+    result = analysis.validate(finding, root, {})
+    assert result["verdict"] == "likely false positive"
+    assert "Markup(...).format()" in " ".join(result["reasons"])
+
+    raw = [RawFinding("semgrep", "cyberrange.raw-html-response", "raw html", "app.py", line, line,
+                      "html built from request data", severity="High", cwes=["CWE-79"])]
+    findings = analysis.build_findings(raw, root)
+    assert len(findings) == 1
+    assert findings[0].validation["verdict"] != "actionable"
+    assert findings[0].severity != "High"

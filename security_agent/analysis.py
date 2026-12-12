@@ -55,6 +55,7 @@ CATEGORY_SANITISERS = {
         (r"\|e\b", "the |e filter"),
         (r"autoescape", "autoescaping"),
         (r"bleach\.", "bleach"),
+        (r"Markup\([^;]*?\)\.format\(", "Markup(...).format(), which escapes its arguments"),
     ],
     "template-injection": [
         (r"render_template\(\s*['\"]", "render_template() with a fixed template name"),
