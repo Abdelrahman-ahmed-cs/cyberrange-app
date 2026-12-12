@@ -307,6 +307,13 @@ def manage():
 @role_required("admin","author")
 def new_challenge():
     if request.method=="POST":
+        title=request.form.get("title","").strip()
+        flag=request.form.get("flag","").strip()
+        raw_points=request.form.get("points","").strip()
+        points=int(raw_points) if raw_points.isdigit() else None
+        if not title or not flag or points is None or not 1 <= points <= 1000:
+            flash("A challenge needs a title, a flag and points between 1 and 1000.")
+            return redirect("/manage/new")
         f=request.files.get("file"); filename=None
         if f and f.filename:
             filename=secure_filename(f.filename)
@@ -314,8 +321,8 @@ def new_challenge():
             f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
           VALUES(1,?,?,?,?,?,?,?,1)""",
-          (request.form.get("title"),request.form.get("category"),request.form.get("description"),
-           request.form.get("points",100,type=int),generate_password_hash(request.form.get("flag","")),
+          (title,request.form.get("category"),request.form.get("description"),
+           points,generate_password_hash(flag),
            request.form.get("hint"),filename))
         db().commit(); return redirect("/manage")
     return page("""<h1>New challenge</h1><form method=post enctype=multipart/form-data>
