@@ -14,7 +14,7 @@ Run it from the repository root:
 python -m pytest -q
 ```
 
-Expect `44 passed`. Every test gets its own database and upload folder from `tests/conftest.py`, so a run does not touch `instance/`.
+Expect `64 passed`. Every test gets its own database and upload folder from `tests/conftest.py`, so a run does not touch `instance/`.
 
 The same suite on the `starter-vulnerable` tag is expected to fail: the tests assert the fixed behaviour, so every `test_F01` to `test_F12` file fails there. `docs/04-validation-guide.md` covers that run, the exploit replay and the manual browser checks.
 
