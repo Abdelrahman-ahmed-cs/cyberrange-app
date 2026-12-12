@@ -177,6 +177,7 @@ def login():
         # Search by username or email.
         user=db().execute("SELECT * FROM users WHERE username = ? OR email = ?", (identity, identity)).fetchone()
         if user and check_password_hash(user["password_hash"],password):
+            session.clear()
             session["user_id"]=user["id"]; session["role"]=user["role"]
             return redirect("/dashboard")
         flash("Invalid credentials.")
