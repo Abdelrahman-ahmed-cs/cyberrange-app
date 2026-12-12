@@ -35,7 +35,7 @@ python3 -m venv .venv
 .venv/bin/python app.py
 ```
 
-Use the same environment to run `python -m pytest -q` against the hardened build. The suite has 44 tests: 31 for the twelve fixes and the smoke test, and 13 for the review agent. Set `SECRET_KEY` in the environment if sessions need to survive restarts. Use localhost or an isolated classroom VM.
+Use the same environment to run `python -m pytest -q` against the hardened build. The suite has 64 tests: 31 for the twelve fixes and the smoke test, 19 for the follow-up hardening fixes and 14 for the review agent. Set `SECRET_KEY` in the environment if sessions need to survive restarts. Use localhost or an isolated classroom VM.
 
 ## Repository history
 

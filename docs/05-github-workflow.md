@@ -44,5 +44,5 @@ All merges are `--no-ff` merge commits so the history shows each fix. Conflict n
 
 The current [workflow](../.github/workflows/tests.yml) runs `python -m pytest -q` on push and pull request with Python 3.12.
 
-- The [verified push on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) reported 31 passing tests at the time. The suite is now 44: those 31 plus 13 for the review agent. The latest run on `main`, [#153](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/48078692931), is green.
+- The [verified push on main](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986) reported 31 passing tests at the time. The suite is now 64: those 31, plus 19 for the follow-up hardening fixes and 14 for the review agent. The latest run on `main`, [#153](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/48078692931), is green.
 - The [docs and CI pull request run](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47126883529) passed. The historical fix PR checks failed under the earlier workflow. The module invocation in the current workflow puts the repository root on the Python import path.
