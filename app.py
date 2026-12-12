@@ -9,6 +9,8 @@ app = Flask(__name__)
 # No built-in default: use SECRET_KEY from the environment, else a random per-process key.
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+# Cap the size of a request body so one large upload cannot exhaust memory or disk.
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.config["DATABASE"] = os.path.join(app.root_path, "instance", "cyberrange.sqlite")
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "instance", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
