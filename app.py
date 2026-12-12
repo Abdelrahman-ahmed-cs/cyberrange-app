@@ -168,7 +168,7 @@ def register():
         except Exception:
             flash("Registration failed."); return redirect("/register")
     return page("""<h1>Create player account</h1><form method=post>
-      Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
+      <label>Username</label><input name=username><label>Email</label><input name=email><label>Password</label><input name=password type=password>
       <button>Create account</button></form>""")
 
 @app.route("/login", methods=["GET","POST"])
