@@ -248,8 +248,12 @@ def submit(challenge_id):
 @app.route("/leaderboard/<int:cid>")
 @login_required
 def leaderboard(cid):
+    comp=db().execute("SELECT id FROM competitions WHERE id=?",(cid,)).fetchone()
+    if not comp: abort(404)
     rows=db().execute("""SELECT t.name,COALESCE(SUM(s.points_awarded),0) score FROM teams t
-      LEFT JOIN solves s ON s.team_id=t.id GROUP BY t.id ORDER BY score DESC""").fetchall()
+      LEFT JOIN solves s ON s.team_id=t.id
+        AND s.challenge_id IN (SELECT id FROM challenges WHERE competition_id=?)
+      GROUP BY t.id ORDER BY score DESC""",(cid,)).fetchall()
     return page(Markup("<h1>Leaderboard</h1><table><tr><th>Team</th><th>Score</th></tr>")+
                 Markup("").join(Markup("<tr><td>{}</td><td>{}</td></tr>").format(r['name'],r['score']) for r in rows)+Markup("</table>"))
 
