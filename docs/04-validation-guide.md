@@ -15,7 +15,7 @@ pip install -r requirements.txt
 ```bash
 # fixed code (main)
 git checkout main
-python -m pytest -v                       # expect 44 passed
+python -m pytest -v                       # expect 64 passed
 
 # original vulnerable starter (tag starter-vulnerable, commit 06e5fdb), with the same tests
 git checkout starter-vulnerable
@@ -24,7 +24,7 @@ python -m pytest -v                       # expect failures in every F01 to F12 
 git clean -fd tests                       # remove the copied test files
 ```
 
-Saved outputs: `docs/evidence/pytest-main.txt` and `docs/evidence/pytest-v1.1-hardening.txt`. Read the names carefully. `pytest-main.txt` was captured while `main` still held the starter, so it is the starter run: 22 failed, 9 passed, from before the review agent's tests existed. `pytest-v1.1-hardening.txt` is the same suite on the fixed code: 31 passed. Neither file is a run against today's `main`. The suite is now 44 tests, the 31 below plus 13 for the review agent, and all 44 pass on `main`. Each test uses its own database and upload folder (`tests/conftest.py`).
+Saved outputs: `docs/evidence/pytest-main.txt` and `docs/evidence/pytest-v1.1-hardening.txt`. Read the names carefully. `pytest-main.txt` was captured while `main` still held the starter, so it is the starter run: 22 failed, 9 passed, from before the review agent's tests existed. `pytest-v1.1-hardening.txt` is the same suite on the fixed code: 31 passed. The suite is now 64 tests: those 31, plus 19 for the follow-up fixes and 14 for the review agent. All 64 pass on `main`, see `docs/evidence/pytest-main-latest.txt` (run on 13 Dec 2026). Each test uses its own database and upload folder (`tests/conftest.py`).
 
 ## 2. Replay the attacks against a running server
 
@@ -34,7 +34,7 @@ python -c "import app; app.app.run(port=5001)" &
 python scripts/demo_exploits.py http://127.0.0.1:5001 "$(pwd)"
 ```
 
-`scripts/` is not in the starter, so copy it out from `main` first (`git checkout main -- scripts`). Expected on the starter: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, which is the starter run, captured while `main` still held the starter, and `docs/evidence/exploits-on-v1.1-hardening.txt`, the fixed code.
+`scripts/` is not in the starter, so copy it out from `main` first (`git checkout main -- scripts`). Expected on the starter: twelve lines ending VULNERABLE. Stop the server, delete `instance/cyberrange.sqlite` and `instance/escaped_by_upload.txt`, then repeat on `v1.1-hardening`: twelve lines ending SAFE. Saved outputs: `docs/evidence/exploits-on-main.txt`, which is the starter run, captured while `main` still held the starter, `docs/evidence/exploits-on-v1.1-hardening.txt`, the fixed code, and `docs/evidence/exploits-on-main-latest.txt`, today's `main` with all twelve SAFE.
 
 ## 3. Manual checks in a browser (at least five findings)
 
@@ -49,6 +49,8 @@ Demo accounts are in the README. Use a private window.
 | F07 | As maya submit `flag{cookie_crumbs}` on challenge 1 three times, open `/leaderboard/1` | 300 points | 100 points |
 | F08 | As maya open `/challenge/3` | Page loads | 404 |
 | F04 | As maya open `/challenge-file/..%2fcyberrange.sqlite` | Database downloads | 404 |
+
+Do F07 before F06 so team 1 has submissions for omar to see. `scripts/manual_checks.py` sends the same requests as this table and prints what came back, so you can compare it with what the browser shows. Its output on the starter and on `main` is saved as `docs/evidence/manual-checks-starter.txt` and `docs/evidence/manual-checks-main.txt`. Whoever does the browser check adds their name and the date to the table in `docs/evidence/README.md`.
 
 ## 4. Screenshots of the hardened app
 
