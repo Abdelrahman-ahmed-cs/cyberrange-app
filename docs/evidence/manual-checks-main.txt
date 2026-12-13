@@ -1,0 +1,15 @@
+# Browser-check replay against main (commit 4d3509c), 2026-12-13 17:16 UTC
+F03 | maya posts role=admin on /profile, then opens /manage
+     -> role box on profile page: False; /manage -> HTTP 403
+F02 | maya opens /search?q=zzz%' UNION SELECT id,password_hash,email,0 FROM users --
+     -> HTTP 200; password hashes in page: 0
+F05 | maya opens /api/challenge/1
+     -> HTTP 200; keys: category, description, file_name, id, points, title; flag_hash present: False
+F07 | maya submits flag{cookie_crumbs} on challenge 1 three times, opens /leaderboard/1
+     -> NullPointers score: ['100']
+F06 | omar (other team) opens /api/team/1/activity after maya's submits
+     -> HTTP 403; flag text in response: []
+F08 | maya opens /challenge/3 (unpublished)
+     -> HTTP 404
+F04 | maya opens /challenge-file/..%2fcyberrange.sqlite
+     -> HTTP 404; file starts with SQLite header: False

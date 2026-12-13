@@ -17,7 +17,7 @@ The eight screenshot pairs below are the original captures referenced by the [fi
 | F11 | CSRF token enforcement | Code and recorded test output |
 | F12 | Session signing and debug configuration | Before/after screenshots |
 
-The [starter test transcript](pytest-main.txt) was captured when `main` pointed to the starter. The [hardened test transcript](pytest-v1.1-hardening.txt) is from the integrated hardening branch. The latest verified GitHub run on the hardened `main` reported [31 passing tests](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986); the suite has since grown to 44 with the review agent's 13, and the latest run on `main` is [#153](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/48078692931).
+The [starter test transcript](pytest-main.txt) was captured when `main` pointed to the starter. The [hardened test transcript](pytest-v1.1-hardening.txt) is from the integrated hardening branch. The latest verified GitHub run on the hardened `main` reported [31 passing tests](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/47361122986); the suite has since grown to 64 (19 tests for the follow-up fixes and 14 for the review agent), and the latest run on `main` is [#153](https://github.com/ahmedsaad64844/cyberrange-app/actions/runs/48078692931). A local run of all 64 on today's `main` is in [pytest-main-latest.txt](pytest-main-latest.txt), and the twelve exploit replays on today's `main` are in [exploits-on-main-latest.txt](exploits-on-main-latest.txt).
 
 ## Hardened profile and staff access
 
@@ -25,24 +25,20 @@ The [starter test transcript](pytest-main.txt) was captured when `main` pointed 
 | --- | --- |
 | [![Hardened profile shows an email field and a read-only player role](after-02-profile-no-role-control.png)](after-02-profile-no-role-control.png) | [![Hardened management page displays a Forbidden response](after-01-admin-area-refused-for-player.png)](after-01-admin-area-refused-for-player.png) |
 
-## Before submission
-
-For F04, F08, F10 and F11, point the grader to the specific manual before-and-after records if the team has them. A local test transcript can show the response or state change where a screenshot would add little. Record which student performed each manual check.
-
 ## Manual validation record
 
-The brief asks for at least five findings validated by hand and for every finding to be validated locally. Fill one row per finding once someone has actually run the check. A blank row means the check has not been recorded yet.
+The brief asks for at least five findings validated by hand and for every finding to be validated locally. Fill one row per finding once someone has actually run the check. A row with no name means nobody has signed for it yet. The steps for the browser checks are in section 3 of the [validation guide](../04-validation-guide.md). The same requests replayed by `scripts/manual_checks.py` are saved in [manual-checks-starter.txt](manual-checks-starter.txt) and [manual-checks-main.txt](manual-checks-main.txt) to compare with.
 
 | Finding | Validated by | Date | What they ran |
 | --- | --- | --- | --- |
 | F01 | | | |
-| F02 | | | |
-| F03 | | | |
-| F04 | | | |
-| F05 | | | |
-| F06 | | | |
-| F07 | | | |
-| F08 | | | |
+| F02 | | | Browser: as maya, `/search` with the UNION query. Starter lists 4 password hashes, fixed code lists none |
+| F03 | | | Browser: as maya, post `role=admin` on Profile, open `/manage`. Starter opens it, fixed code has no role box and gives 403 |
+| F04 | | | Browser: as maya, open `/challenge-file/..%2fcyberrange.sqlite`. Starter downloads the database, fixed code gives 404 |
+| F05 | | | Browser: as maya, open `/api/challenge/1`. Starter JSON has `flag_hash`, fixed code does not |
+| F06 | | | Browser: as omar, open `/api/team/1/activity` after maya's submits. Starter shows `flag{cookie_crumbs}`, fixed code gives 403 |
+| F07 | | | Browser: as maya, submit `flag{cookie_crumbs}` three times, open `/leaderboard/1`. Starter 300 points, fixed code 100 |
+| F08 | | | Browser: as maya, open `/challenge/3`. Starter shows it, fixed code gives 404 |
 | F09 | | | |
 | F10 | | | |
 | F11 | | | |
