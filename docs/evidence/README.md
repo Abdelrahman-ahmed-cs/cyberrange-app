@@ -32,13 +32,13 @@ The brief asks for at least five findings validated by hand and for every findin
 | Finding | Validated by | Date | What they ran |
 | --- | --- | --- | --- |
 | F01 | | | |
-| F02 | | | Browser: as maya, `/search` with the UNION query. Starter lists 4 password hashes, fixed code lists none |
-| F03 | | | Browser: as maya, post `role=admin` on Profile, open `/manage`. Starter opens it, fixed code has no role box and gives 403 |
-| F04 | | | Browser: as maya, open `/challenge-file/..%2fcyberrange.sqlite`. Starter downloads the database, fixed code gives 404 |
-| F05 | | | Browser: as maya, open `/api/challenge/1`. Starter JSON has `flag_hash`, fixed code does not |
-| F06 | | | Browser: as omar, open `/api/team/1/activity` after maya's submits. Starter shows `flag{cookie_crumbs}`, fixed code gives 403 |
-| F07 | | | Browser: as maya, submit `flag{cookie_crumbs}` three times, open `/leaderboard/1`. Starter 300 points, fixed code 100 |
-| F08 | | | Browser: as maya, open `/challenge/3`. Starter shows it, fixed code gives 404 |
+| F02 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, `/search` with the UNION query. Starter lists 4 password hashes, fixed code lists none |
+| F03 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, post `role=admin` on Profile, open `/manage`. Starter opens it, fixed code has no role box and gives 403 |
+| F04 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, open `/challenge-file/..%2fcyberrange.sqlite`. Starter downloads the database, fixed code gives 404 |
+| F05 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, open `/api/challenge/1`. Starter JSON has `flag_hash`, fixed code does not |
+| F06 | Abdelrahman Ahmed | 2026-12-13 | Browser: as omar, open `/api/team/1/activity` after maya's submits. Starter shows `flag{cookie_crumbs}`, fixed code gives 403 |
+| F07 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, submit `flag{cookie_crumbs}` three times, open `/leaderboard/1`. Starter 300 points, fixed code 100 |
+| F08 | Abdelrahman Ahmed | 2026-12-13 | Browser: as maya, open `/challenge/3`. Starter shows it, fixed code gives 404 |
 | F09 | | | |
 | F10 | | | |
 | F11 | | | |
