@@ -12,3 +12,15 @@ Output of the review agent (`python -m security_agent`). In GitHub Actions the w
 Both runs used bandit 1.9.4, semgrep 1.188.0 (bundled rules plus `p/python`) and pip-audit 2.10.1, on 8 December 2026.
 
 The Markdown file is what a reviewer reads. The JSON file carries the same content for a script or a dashboard, with `schema_version` 1.0 and the full change set, scanner status, findings, candidates and limitations.
+
+## Open finding on the fixed code: SEC-001 in `page()`
+
+Running the agent on today's `main` (`starter-vulnerable..main`, 13 December 2026) still reports one High finding: "Server-side template injection in `page()`" (semgrep `cyberrange.template-from-request`, `app.py` line 36, fingerprint `7a65d7286a1ac9cc`). The agent marks it "needs review", not a false positive, because it can't prove where the template text comes from.
+
+We checked it by hand. `page()` only runs `render_template_string` on a plain string, and every caller that passes a plain string passes a fixed template written in `app.py` (register, login, challenge, profile and new-challenge pages). User values go in as template variables, so Jinja escapes them. Every page that builds HTML from database or request values passes a `Markup` object, which skips the template engine. Test `test_search_term_is_not_evaluated_as_a_template` checks this on the search page. So nothing is exploitable today.
+
+We did not add it to `false_positives.json`. The pattern is still risky: if someone later passes request text to `page()` as a plain string, it becomes real. Keeping the finding open means the agent keeps pointing at it.
+
+| Decision | Reviewed by | Date |
+| --- | --- | --- |
+| Not exploitable now, keep open as a reminder, no code change | | |
