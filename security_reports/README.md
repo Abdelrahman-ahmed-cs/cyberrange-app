@@ -23,4 +23,4 @@ We did not add it to `false_positives.json`. The pattern is still risky: if some
 
 | Decision | Reviewed by | Date |
 | --- | --- | --- |
-| Not exploitable now, keep open as a reminder, no code change | | |
+| Not exploitable now, keep open as a reminder, no code change | Abdelrahman Ahmed | 2026-12-13 |
